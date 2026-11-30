@@ -446,6 +446,12 @@ footer a{color:var(--gold)}
         <div class="panel-box">
           <h2>Detector de Queda Bluetooth (HFP)</h2>
           <p class="hint">Muitos fones BT tocam em alta qualidade (A2DP) até um app abrir o microfone — aí o Windows/celular derruba para modo telefone abafado (8–16 kHz).</p>
+          <div class="field">
+            <label for="hfp-mic-select">Microfone para o teste HFP</label>
+            <select id="hfp-mic-select">
+              <option value="">Padrão do sistema</option>
+            </select>
+          </div>
           <div class="btn-row">
             <button type="button" class="btn primary" id="btn-hfp-step1">1. Tocar som limpo (sem mic)</button>
             <button type="button" class="btn gold" id="btn-hfp-step2">2. Ativar mic junto e comparar</button>
@@ -496,6 +502,7 @@ footer a{color:var(--gold)}
             <button type="button" class="btn gold" id="btn-rec-5s" disabled>Gravar 5s e ouvir</button>
           </div>
         </div>
+        <p class="hint" id="mic-active-label">Microfone ativo: desligado</p>
 
         <canvas class="scope" id="mic-scope" width="640" height="120" aria-label="Osciloscópio do microfone"></canvas>
         <div class="vu-track" aria-hidden="true"><div class="vu-fill" id="vu-fill"></div></div>
@@ -797,6 +804,7 @@ function formatReport(state, verdict) {
   let tapOffsets = [];
 
   let micStream = null;
+  let micSource = null;
   let micAnalyser = null;
   let micRaf = null;
   let loopbackGain = null;
@@ -945,9 +953,18 @@ function formatReport(state, verdict) {
   $('#btn-hfp-step2').addEventListener('click', async () => {
     try {
       setStatus('Abrindo microfone para comparar perfil BT...');
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (micStream) stopMic();
+      const devId = $('#hfp-mic-select').value || $('#mic-select').value;
+      const stream = await openMicStream(devId);
+      await refreshDevices();
       const track = stream.getAudioTracks()[0];
       const settings = track && track.getSettings ? track.getSettings() : {};
+      if (settings.deviceId) {
+        if (Array.from($('#mic-select').options).some((o) => o.value === settings.deviceId)) {
+          $('#mic-select').value = settings.deviceId;
+          $('#hfp-mic-select').value = settings.deviceId;
+        }
+      }
       state.hfp.sampleRate = settings.sampleRate || 0;
       state.hfp.channelCount = settings.channelCount || 0;
       state.hfp.label = (track && track.label) || '';
@@ -1069,40 +1086,67 @@ function formatReport(state, verdict) {
   });
 
   /* ---- Microphone ---- */
+  function fillDeviceSelect(sel, list, prefix, fallbackVal) {
+    const prev = fallbackVal != null ? fallbackVal : sel.value;
+    const seen = new Set();
+    sel.innerHTML = '<option value="">Padrão do sistema</option>';
+    let idx = 1;
+    list.forEach((d) => {
+      if (!d.deviceId || seen.has(d.deviceId)) return;
+      seen.add(d.deviceId);
+      const o = document.createElement('option');
+      o.value = d.deviceId;
+      o.textContent = d.label || (prefix + ' ' + idx++);
+      sel.appendChild(o);
+    });
+    if (prev && Array.from(sel.options).some((o) => o.value === prev)) {
+      sel.value = prev;
+    }
+  }
+
   async function refreshDevices() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
     const devs = await navigator.mediaDevices.enumerateDevices();
     const mics = devs.filter((d) => d.kind === 'audioinput');
     const cams = devs.filter((d) => d.kind === 'videoinput');
     const micSel = $('#mic-select');
+    const hfpSel = $('#hfp-mic-select');
     const camSel = $('#cam-select');
-    const oldMic = micSel.value;
-    const oldCam = camSel.value;
-    micSel.innerHTML = '<option value="">Padrão do sistema</option>';
-    mics.forEach((m, i) => {
-      const o = document.createElement('option');
-      o.value = m.deviceId;
-      o.textContent = m.label || ('Microfone ' + (i + 1));
-      micSel.appendChild(o);
-    });
-    if (oldMic) micSel.value = oldMic;
-    camSel.innerHTML = '<option value="">Padrão do sistema</option>';
-    cams.forEach((c, i) => {
-      const o = document.createElement('option');
-      o.value = c.deviceId;
-      o.textContent = c.label || ('Câmera ' + (i + 1));
-      camSel.appendChild(o);
-    });
-    if (oldCam) camSel.value = oldCam;
+    const wantedMic = micSel.value || hfpSel.value;
+    fillDeviceSelect(micSel, mics, 'Microfone', wantedMic);
+    fillDeviceSelect(hfpSel, mics, 'Microfone', wantedMic);
+    fillDeviceSelect(camSel, cams, 'Câmera');
   }
 
-  function stopMic() {
+  async function openMicStream(devId) {
+    if (!devId || devId === 'default') {
+      return navigator.mediaDevices.getUserMedia({ audio: true });
+    }
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: devId } } });
+    } catch (err) {
+      if (err && (err.name === 'OverconstrainedError' || err.name === 'NotFoundError')) {
+        return navigator.mediaDevices.getUserMedia({ audio: { deviceId: { ideal: devId } } });
+      }
+      throw err;
+    }
+  }
+
+  function stopMic(keepLoopbackUi) {
     if (micRaf) cancelAnimationFrame(micRaf);
     micRaf = null;
     if (recTimer) clearInterval(recTimer);
     recTimer = null;
     if (mediaRecorder && mediaRecorder.state === 'recording') {
       try { mediaRecorder.stop(); } catch (e) {}
+    }
+    if (micSource) {
+      try { micSource.disconnect(); } catch (e) {}
+      micSource = null;
+    }
+    if (micAnalyser) {
+      try { micAnalyser.disconnect(); } catch (e) {}
+      micAnalyser = null;
     }
     if (loopbackGain) {
       try { loopbackGain.disconnect(); } catch (e) {}
@@ -1116,38 +1160,62 @@ function formatReport(state, verdict) {
     $('#btn-noise-test').disabled = true;
     $('#btn-rec-5s').disabled = true;
     $('#btn-loopback').disabled = true;
-    $('#btn-loopback').setAttribute('aria-pressed', 'false');
-    $('#btn-loopback').classList.remove('on');
+    if (!keepLoopbackUi) {
+      $('#btn-loopback').setAttribute('aria-pressed', 'false');
+      $('#btn-loopback').classList.remove('on');
+    }
     $('#vu-fill').style.width = '0%';
+    $('#mic-active-label').textContent = 'Microfone ativo: desligado';
   }
 
-  async function startMic() {
-    stopMic();
-    const devId = $('#mic-select').value;
-    const constraints = devId ? { audio: { deviceId: { exact: devId } } } : { audio: true };
+  async function startMic(explicitDevId) {
+    const keepLoopback = Boolean(micStream && $('#btn-loopback').getAttribute('aria-pressed') === 'true');
+    stopMic(keepLoopback);
+    const devId = explicitDevId != null ? explicitDevId : $('#mic-select').value;
     try {
       const ctx = ensureAudioCtx();
-      micStream = await navigator.mediaDevices.getUserMedia(constraints);
+      micStream = await openMicStream(devId);
       await refreshDevices();
-      const source = ctx.createMediaStreamSource(micStream);
+      const track = micStream.getAudioTracks()[0];
+      const st = track && track.getSettings ? track.getSettings() : {};
+      const activeId = st.deviceId || devId || '';
+      if (activeId) {
+        if (Array.from($('#mic-select').options).some((o) => o.value === activeId)) {
+          $('#mic-select').value = activeId;
+        }
+        if (Array.from($('#hfp-mic-select').options).some((o) => o.value === activeId)) {
+          $('#hfp-mic-select').value = activeId;
+        }
+      }
+
+      micSource = ctx.createMediaStreamSource(micStream);
       micAnalyser = ctx.createAnalyser();
       micAnalyser.fftSize = 1024;
-      source.connect(micAnalyser);
+      micSource.connect(micAnalyser);
 
       loopbackGain = ctx.createGain();
-      loopbackGain.gain.value = 0;
-      source.connect(loopbackGain).connect(ctx.destination);
+      loopbackGain.gain.value = keepLoopback ? 0.85 : 0;
+      micSource.connect(loopbackGain).connect(ctx.destination);
 
       state.micTested = true;
+      state.clippingDetected = false;
       peakHold = -90;
       $('#btn-mic-toggle').textContent = 'Desligar microfone';
       $('#btn-noise-test').disabled = false;
       $('#btn-rec-5s').disabled = false;
       $('#btn-loopback').disabled = false;
-      setStatus('Microfone ativo');
+      $('#btn-loopback').setAttribute('aria-pressed', keepLoopback ? 'true' : 'false');
+      $('#btn-loopback').classList.toggle('on', keepLoopback);
+
+      const label = (track && track.label) || 'padrão do sistema';
+      const sr = st.sampleRate ? st.sampleRate + ' Hz' : (ctx.sampleRate + ' Hz');
+      const ch = st.channelCount ? st.channelCount + 'ch' : '';
+      $('#mic-active-label').textContent = 'Microfone ativo: ' + label + ' (' + [sr, ch].filter(Boolean).join(' · ') + ')';
+      setStatus('Microfone ativo: ' + label);
       renderVerdict();
       drawMicLoop();
     } catch (err) {
+      $('#mic-active-label').textContent = 'Microfone ativo: erro ao abrir (' + err.message + ')';
       setStatus('Erro no microfone: ' + err.message);
     }
   }
@@ -1204,6 +1272,28 @@ function formatReport(state, verdict) {
       startMic();
     }
   });
+
+  $('#mic-select').addEventListener('change', () => {
+    const val = $('#mic-select').value;
+    $('#hfp-mic-select').value = val;
+    if (micStream) startMic(val);
+  });
+
+  $('#hfp-mic-select').addEventListener('change', () => {
+    const val = $('#hfp-mic-select').value;
+    $('#mic-select').value = val;
+    if (micStream) startMic(val);
+  });
+
+  $('#cam-select').addEventListener('change', () => {
+    if (camStream) startCam();
+  });
+
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener('devicechange', () => {
+      refreshDevices().catch(() => {});
+    });
+  }
 
   $('#btn-loopback').addEventListener('click', () => {
     if (!loopbackGain) return;
