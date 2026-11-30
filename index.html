@@ -499,8 +499,14 @@ footer a{color:var(--gold)}
           <div class="btn-row" style="align-items:flex-end">
             <button type="button" class="btn primary" id="btn-mic-toggle">Ligar microfone</button>
             <button type="button" class="btn" id="btn-noise-test" disabled>Medir ruído (3s)</button>
+            <button type="button" class="btn" id="btn-bleed-test" disabled>Testar vazamento (fone→mic)</button>
             <button type="button" class="btn gold" id="btn-rec-5s" disabled>Gravar 5s e ouvir</button>
           </div>
+        </div>
+        <div class="btn-row" role="group" aria-label="Filtros do navegador no microfone">
+          <button type="button" class="btn on" id="btn-opt-aec" aria-pressed="true">Cancelamento de eco (AEC)</button>
+          <button type="button" class="btn on" id="btn-opt-ns" aria-pressed="true">Redução de ruído (NS)</button>
+          <button type="button" class="btn" id="btn-opt-agc" aria-pressed="false">Ganho automático (AGC)</button>
         </div>
         <p class="hint" id="mic-active-label">Microfone ativo: desligado</p>
 
@@ -511,7 +517,9 @@ footer a{color:var(--gold)}
           <div class="stat"><span class="k">Nível atual (RMS)</span><span class="v" id="mic-rms">— dBFS</span></div>
           <div class="stat"><span class="k">Pico / Clipping</span><span class="v" id="mic-peak">— dBFS</span></div>
           <div class="stat"><span class="k">Ruído de fundo (3s)</span><span class="v" id="mic-floor">—</span></div>
+          <div class="stat"><span class="k">Vazamento fone→mic</span><span class="v" id="mic-bleed">—</span></div>
         </div>
+        <div id="bleed-diag" class="hint"></div>
 
         <div class="btn-row">
           <button type="button" class="btn" id="btn-loopback" aria-pressed="false" disabled>Ouvir retorno ao vivo</button>
@@ -701,9 +709,44 @@ function detectHfpDrop(info) {
   };
 }
 
+function classifyBleed(baseDb, duringDb) {
+  if (baseDb == null || duringDb == null || Number.isNaN(baseDb) || Number.isNaN(duringDb)) {
+    return {
+      nivel: 'pendente',
+      deltaDb: null,
+      label: 'Não testado',
+      dica: 'Rode o teste de vazamento com o fone no ouvido.'
+    };
+  }
+  const deltaDb = Math.round((duringDb - baseDb) * 10) / 10;
+  if (deltaDb >= 14 || (deltaDb >= 8 && duringDb >= -30)) {
+    return {
+      nivel: 'forte',
+      deltaDb,
+      label: 'Vazamento forte (' + (deltaDb >= 0 ? '+' : '') + deltaDb + ' dB)',
+      dica: 'O microfone está captando forte o áudio do fone. Causas comuns em headset: (1) crosstalk elétrico no cabo P3/adaptador ou driver Realtek (ative "Cancelamento de Eco Acústico" no Windows/Realtek ou teste via USB); (2) volume do fone alto + ganho automático (AGC) amplificando o vazamento; (3) "Escutar o dispositivo" / Mixagem Estéreo ativa no Windows.'
+    };
+  }
+  if (deltaDb >= 6) {
+    return {
+      nivel: 'leve',
+      deltaDb,
+      label: 'Vazamento leve (+' + deltaDb + ' dB)',
+      dica: 'Há um leve retorno do fone no mic. Abaixe um pouco o volume do fone e mantenha Cancelamento de Eco (AEC) ligado na call.'
+    };
+  }
+  return {
+    nivel: 'ok',
+    deltaDb,
+    label: 'Sem vazamento (' + (deltaDb >= 0 ? '+' : '') + deltaDb + ' dB)',
+    dica: 'Isolamento ótimo: o áudio do fone não está vazando para o microfone.'
+  };
+}
+
 function buildVerdict(state) {
   const s = state || {};
   const noise = classifyNoise(s.noiseDb);
+  const bleed = classifyBleed(s.bleedBaseDb, s.bleedDuringDb);
   const lat = classifyLatency(s.latencyMs);
   const hfp = detectHfpDrop(s.hfp || {});
   const cam = analyzeBrightness(s.camCenterLuma, s.camBgLuma);
@@ -712,6 +755,7 @@ function buildVerdict(state) {
   if (s.stereo === 'invertido') tips.push('Lados L/R invertidos: gire o fone ou confira o balanço.');
   if (s.stereo === 'mono') tips.push('Saída em mono ou só um lado tocando: cheque encaixe e acessibilidade de áudio.');
   if (hfp.degraded) tips.push(hfp.dica);
+  if (bleed.nivel === 'forte' || bleed.nivel === 'leve') tips.push(bleed.dica);
   if (noise.nivel === 'barulhento') tips.push(noise.dica);
   if (s.clippingDetected) tips.push('Microfone estourando (clipping): abaixe o ganho ou afaste um pouco.');
   if (lat.nivel === 'alto') tips.push(lat.dica);
@@ -722,14 +766,14 @@ function buildVerdict(state) {
 
   function statusCall() {
     if (!hasMic && !hasBt) return 'pendente';
-    if (noise.nivel === 'barulhento' || s.clippingDetected || hfp.degraded) return 'atencao';
-    if (noise.nivel === 'silencioso' && !hfp.degraded && (lat.nivel === 'excelente' || lat.nivel === 'bom' || s.latencyMs == null)) return 'otimo';
+    if (noise.nivel === 'barulhento' || bleed.nivel === 'forte' || s.clippingDetected || hfp.degraded) return 'atencao';
+    if (noise.nivel === 'silencioso' && bleed.nivel !== 'leve' && !hfp.degraded && (lat.nivel === 'excelente' || lat.nivel === 'bom' || s.latencyMs == null)) return 'otimo';
     return 'ok';
   }
   function statusRpg() {
     if (!hasMic && !hasBt) return 'pendente';
-    if (s.clippingDetected || hfp.degraded || noise.nivel === 'barulhento') return 'atencao';
-    if (noise.nivel === 'silencioso' && s.stereo !== 'mono') return 'otimo';
+    if (s.clippingDetected || bleed.nivel === 'forte' || hfp.degraded || noise.nivel === 'barulhento') return 'atencao';
+    if (noise.nivel === 'silencioso' && bleed.nivel !== 'leve' && s.stereo !== 'mono') return 'otimo';
     return 'ok';
   }
   function statusVideo() {
@@ -747,6 +791,7 @@ function buildVerdict(state) {
 
   return {
     noise,
+    bleed,
     lat,
     hfp,
     cam,
@@ -769,6 +814,7 @@ function formatReport(state, verdict) {
     '- Bluetooth HFP: ' + v.hfp.label + (s.hfp && s.hfp.sampleRate ? ' (' + s.hfp.sampleRate + ' Hz)' : ''),
     '- Latência: ' + v.lat.label,
     '- Ruído de fundo: ' + (s.noiseDb != null ? s.noiseDb + ' dBFS (' + v.noise.label + ')' : 'não medido'),
+    '- Vazamento fone→mic: ' + v.bleed.label,
     '- Clipping mic: ' + (s.clippingDetected ? 'sim' : 'não'),
     '- Câmera: ' + (s.camRes ? s.camRes + ' · ' + v.cam.label : 'não testada'),
     'Veredito: ' + v.uses.map(u => u.nome + '=' + u.status).join(' | ')
@@ -790,12 +836,16 @@ function formatReport(state, verdict) {
     hfp: { sampleRate: 0, channelCount: 0, label: '', userReportedMuffled: null },
     latencyMs: null,
     noiseDb: null,
+    bleedBaseDb: null,
+    bleedDuringDb: null,
     micTested: false,
     clippingDetected: false,
     camRes: null,
     camCenterLuma: null,
     camBgLuma: null
   };
+
+  const micOpts = { aec: true, ns: true, agc: false };
 
   let audioCtx = null;
   let syncTimer = null;
@@ -815,6 +865,9 @@ function formatReport(state, verdict) {
   let peakHold = -90;
   let noiseSampling = false;
   let noiseSamples = [];
+  let bleedMode = '';
+  let bleedBaseSamples = [];
+  let bleedDuringSamples = [];
 
   let camStream = null;
   let camRaf = null;
@@ -1119,14 +1172,23 @@ function formatReport(state, verdict) {
   }
 
   async function openMicStream(devId) {
+    const audioBase = {
+      echoCancellation: micOpts.aec,
+      noiseSuppression: micOpts.ns,
+      autoGainControl: micOpts.agc
+    };
     if (!devId || devId === 'default') {
-      return navigator.mediaDevices.getUserMedia({ audio: true });
+      return navigator.mediaDevices.getUserMedia({ audio: audioBase });
     }
     try {
-      return await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: devId } } });
+      return await navigator.mediaDevices.getUserMedia({
+        audio: Object.assign({ deviceId: { exact: devId } }, audioBase)
+      });
     } catch (err) {
       if (err && (err.name === 'OverconstrainedError' || err.name === 'NotFoundError')) {
-        return navigator.mediaDevices.getUserMedia({ audio: { deviceId: { ideal: devId } } });
+        return navigator.mediaDevices.getUserMedia({
+          audio: Object.assign({ deviceId: { ideal: devId } }, audioBase)
+        });
       }
       throw err;
     }
@@ -1137,6 +1199,10 @@ function formatReport(state, verdict) {
     micRaf = null;
     if (recTimer) clearInterval(recTimer);
     recTimer = null;
+    noiseSampling = false;
+    bleedMode = '';
+    $('#btn-noise-test').textContent = 'Medir ruído (3s)';
+    $('#btn-bleed-test').textContent = 'Testar vazamento (fone→mic)';
     if (mediaRecorder && mediaRecorder.state === 'recording') {
       try { mediaRecorder.stop(); } catch (e) {}
     }
@@ -1158,6 +1224,7 @@ function formatReport(state, verdict) {
     }
     $('#btn-mic-toggle').textContent = 'Ligar microfone';
     $('#btn-noise-test').disabled = true;
+    $('#btn-bleed-test').disabled = true;
     $('#btn-rec-5s').disabled = true;
     $('#btn-loopback').disabled = true;
     if (!keepLoopbackUi) {
@@ -1202,6 +1269,7 @@ function formatReport(state, verdict) {
       peakHold = -90;
       $('#btn-mic-toggle').textContent = 'Desligar microfone';
       $('#btn-noise-test').disabled = false;
+      $('#btn-bleed-test').disabled = false;
       $('#btn-rec-5s').disabled = false;
       $('#btn-loopback').disabled = false;
       $('#btn-loopback').setAttribute('aria-pressed', keepLoopback ? 'true' : 'false');
@@ -1210,7 +1278,12 @@ function formatReport(state, verdict) {
       const label = (track && track.label) || 'padrão do sistema';
       const sr = st.sampleRate ? st.sampleRate + ' Hz' : (ctx.sampleRate + ' Hz');
       const ch = st.channelCount ? st.channelCount + 'ch' : '';
-      $('#mic-active-label').textContent = 'Microfone ativo: ' + label + ' (' + [sr, ch].filter(Boolean).join(' · ') + ')';
+      const flags = [
+        'AEC:' + (st.echoCancellation === false ? 'off' : 'on'),
+        'NS:' + (st.noiseSuppression === false ? 'off' : 'on'),
+        'AGC:' + (st.autoGainControl ? 'on' : 'off')
+      ].join(' ');
+      $('#mic-active-label').textContent = 'Microfone ativo: ' + label + ' (' + [sr, ch, flags].filter(Boolean).join(' · ') + ')';
       setStatus('Microfone ativo: ' + label);
       renderVerdict();
       drawMicLoop();
@@ -1235,6 +1308,8 @@ function formatReport(state, verdict) {
       if (peakDb > peakHold) peakHold = peakDb;
       if (clip.clipped) state.clippingDetected = true;
       if (noiseSampling) noiseSamples.push(rmsDb);
+      if (bleedMode === 'base') bleedBaseSamples.push(rmsDb);
+      else if (bleedMode === 'during') bleedDuringSamples.push(rmsDb);
 
       $('#mic-rms').textContent = rmsDb + ' dBFS';
       $('#mic-peak').textContent = peakHold + ' dBFS' + (state.clippingDetected ? ' (CLIP!)' : '');
@@ -1306,7 +1381,7 @@ function formatReport(state, verdict) {
   });
 
   $('#btn-noise-test').addEventListener('click', () => {
-    if (!micStream || noiseSampling) return;
+    if (!micStream || noiseSampling || bleedMode) return;
     noiseSampling = true;
     noiseSamples = [];
     $('#btn-noise-test').disabled = true;
@@ -1325,6 +1400,62 @@ function formatReport(state, verdict) {
         setStatus('Ruído ambiente: ' + avg + ' dBFS (' + info.label + ')');
       }
     }, 3000);
+  });
+
+  function bindMicOptBtn(id, key) {
+    const btn = $(id);
+    btn.addEventListener('click', () => {
+      micOpts[key] = !micOpts[key];
+      btn.setAttribute('aria-pressed', micOpts[key] ? 'true' : 'false');
+      btn.classList.toggle('on', micOpts[key]);
+      if (micStream) startMic();
+    });
+  }
+  bindMicOptBtn('#btn-opt-aec', 'aec');
+  bindMicOptBtn('#btn-opt-ns', 'ns');
+  bindMicOptBtn('#btn-opt-agc', 'agc');
+
+  $('#btn-bleed-test').addEventListener('click', () => {
+    if (!micStream || noiseSampling || bleedMode) return;
+    if (loopbackGain && loopbackGain.gain.value > 0) {
+      loopbackGain.gain.value = 0;
+      $('#btn-loopback').setAttribute('aria-pressed', 'false');
+      $('#btn-loopback').classList.remove('on');
+    }
+    bleedBaseSamples = [];
+    bleedDuringSamples = [];
+    bleedMode = 'base';
+    $('#btn-bleed-test').disabled = true;
+    $('#btn-bleed-test').textContent = 'Silêncio (1/2)...';
+    setStatus('Fique em silêncio: medindo base antes de tocar no fone...');
+
+    setTimeout(() => {
+      if (!micStream) { bleedMode = ''; return; }
+      bleedMode = 'during';
+      $('#btn-bleed-test').textContent = 'Tocando no fone (2/2)...';
+      setStatus('Tocando tons no fone: verificando se vaza para o mic...');
+      playTone(660, 0, 0.5);
+      setTimeout(() => { if (micStream) playTone(880, 0, 0.5); }, 550);
+
+      setTimeout(() => {
+        bleedMode = '';
+        if ($('#btn-bleed-test')) {
+          $('#btn-bleed-test').disabled = !micStream;
+          $('#btn-bleed-test').textContent = 'Testar vazamento (fone→mic)';
+        }
+        if (bleedBaseSamples.length && bleedDuringSamples.length) {
+          const avg = (arr) => Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 10) / 10;
+          state.bleedBaseDb = avg(bleedBaseSamples);
+          state.bleedDuringDb = avg(bleedDuringSamples);
+          const res = classifyBleed(state.bleedBaseDb, state.bleedDuringDb);
+          $('#mic-bleed').textContent = res.label;
+          const cls = res.nivel === 'forte' || res.nivel === 'leve' ? 'badge-warn' : 'badge-ok';
+          $('#bleed-diag').innerHTML = '<div class="' + cls + '"><strong>' + escapeHtml(res.label) + '</strong> (base ' + state.bleedBaseDb + ' → som ' + state.bleedDuringDb + ' dBFS): ' + escapeHtml(res.dica) + '</div>';
+          renderVerdict();
+          setStatus(res.label);
+        }
+      }, 1250);
+    }, 1000);
   });
 
   function pickRecorderMime() {

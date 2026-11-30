@@ -7,12 +7,13 @@ const {
   calcPeakDb,
   detectClipping,
   classifyNoise,
+  classifyBleed,
   classifyLatency,
   analyzeBrightness,
   detectHfpDrop,
   buildVerdict,
   formatReport
-} = new Function(engineSrc + ';return {calcRmsDb,calcPeakDb,detectClipping,classifyNoise,classifyLatency,analyzeBrightness,detectHfpDrop,buildVerdict,formatReport}')();
+} = new Function(engineSrc + ';return {calcRmsDb,calcPeakDb,detectClipping,classifyNoise,classifyBleed,classifyLatency,analyzeBrightness,detectHfpDrop,buildVerdict,formatReport}')();
 
 let fail = 0;
 function ok(cond, msg) {
@@ -42,7 +43,18 @@ ok(classifyNoise(-55).nivel === 'silencioso', '-55 dBFS é silencioso');
 ok(classifyNoise(-40).nivel === 'ambiente', '-40 dBFS é ruído moderado');
 ok(classifyNoise(-20).nivel === 'barulhento', '-20 dBFS é barulhento');
 
-// 4. Latency classification
+// 4. Bleed / Crosstalk classification
+ok(classifyBleed(null, null).nivel === 'pendente', 'vazamento null fica pendente');
+ok(classifyBleed(-55, -53).nivel === 'ok', 'diferença de +2 dB não marca vazamento');
+ok(classifyBleed(-55, -46).nivel === 'leve', 'diferença de +9 dB marca vazamento leve');
+ok(classifyBleed(-55, -35).nivel === 'forte', 'diferença de +20 dB marca vazamento forte');
+
+const bleedState = { micTested: true, noiseDb: -54, bleedBaseDb: -55, bleedDuringDb: -34 };
+const vBleed = buildVerdict(bleedState);
+ok(vBleed.uses.find((u) => u.id === 'call').status === 'atencao', 'vazamento forte marca Call como atenção');
+ok(vBleed.uses.find((u) => u.id === 'rpg').status === 'atencao', 'vazamento forte marca RPG como atenção');
+
+// 5. Latency classification
 ok(classifyLatency(null).nivel === 'pendente', 'latência null fica pendente');
 ok(classifyLatency(40).nivel === 'excelente', '40 ms é excelente');
 ok(classifyLatency(120).nivel === 'bom', '120 ms é bom');
@@ -93,7 +105,7 @@ ok(vBad.uses.every((u) => u.status === 'atencao'), 'cenário ruim acusa atençã
 ok(vBad.tips.length >= 5, 'cenário ruim gera múltiplas dicas práticas');
 
 const rep = formatReport(badState, vBad);
-ok(rep.includes('Pico Som') && rep.includes('Hands-Free') && rep.includes('310 ms'), 'relatório formatado traz resumo completo');
+ok(rep.includes('Pico Som') && rep.includes('Hands-Free') && rep.includes('310 ms') && rep.includes('Vazamento fone→mic'), 'relatório formatado traz resumo completo');
 
 console.log(fail ? `${fail} FALHAS` : 'TUDO OK');
 process.exit(fail ? 1 : 0);
