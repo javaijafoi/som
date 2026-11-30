@@ -1,0 +1,15 @@
+{
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "som-git.vercel.app"
+        }
+      ],
+      "destination": "https://som.javaijafoi.dev/$1",
+      "statusCode": 301
+    }
+  ]
+}

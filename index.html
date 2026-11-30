@@ -1,0 +1,1497 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>Pico Som — teste de fone Bluetooth, microfone e câmera</title>
+<meta name="description" content="Teste grátis no navegador: confira estéreo L/R, queda de qualidade Bluetooth (Hands-Free), atraso de áudio, ruído do microfone, gravação local de 5s e enquadramento da câmera.">
+<link rel="canonical" href="https://som.javaijafoi.dev/">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="Peter (@javaijafoi)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pico Som">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Pico Som — teste de fone Bluetooth, microfone e câmera">
+<meta property="og:description" content="Diagnóstico rápido antes de call ou mesa de RPG: fone Bluetooth, microfone 5s, ruído em dB, latência e câmera 100% no navegador.">
+<meta property="og:url" content="https://som.javaijafoi.dev/">
+<meta property="og:image" content="https://som.javaijafoi.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pico Som: diagnóstico de fone Bluetooth, microfone e câmera em estilo retrô">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pico Som — teste de fone Bluetooth, microfone e câmera">
+<meta name="twitter:description" content="Diagnóstico rápido antes de call ou mesa de RPG: fone Bluetooth, microfone 5s, ruído em dB, latência e câmera.">
+<meta name="twitter:image" content="https://som.javaijafoi.dev/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","@id":"https://som.javaijafoi.dev/#app","name":"Pico Som","alternateName":"Som.p8","url":"https://som.javaijafoi.dev/","description":"Diagnóstico de áudio, fone Bluetooth (estéreo, modo Hands-Free HFP e latência), microfone com gravação local de 5s e câmera antes de calls ou mesas de RPG. Roda 100% no navegador.","applicationCategory":"UtilitiesApplication","operatingSystem":"Qualquer navegador moderno","inLanguage":"pt-BR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"author":{"@type":"Person","name":"Peter","url":"https://javaijafoi.dev","sameAs":["https://github.com/javaijafoi"]},"codeRepository":"https://github.com/javaijafoi/som","image":"https://som.javaijafoi.dev/og.png","featureList":["Teste estéreo L/R e varredura de frequências","Detector de queda Bluetooth A2DP para Hands-Free (HFP)","Medidor de latência de áudio em ms","Medidor de ruído ambiente em dBFS e detecção de clipping","Gravação local de 5 segundos com onda visual","Enquadramento da câmera com regra dos terços e brilho"]}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="fonts/ps2p.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Press Start 2P';src:url(fonts/ps2p.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Atkinson Hyperlegible Next';font-weight:400;src:url(fonts/atkinson-400.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Atkinson Hyperlegible Next';font-weight:700;src:url(fonts/atkinson-700.woff2) format('woff2');font-display:swap}
+
+:root{
+  color-scheme:dark;
+  --bg:#0d1117;
+  --panel:#141b2d;
+  --panel-alt:#0f1524;
+  --line:#304068;
+  --ink:#f1f5f9;
+  --muted:#a6b6d4;
+  --green:#39ff88;
+  --gold:#ffd84a;
+  --cyan:#5ce1e6;
+  --red:#ff5c5c;
+  --txt:'Atkinson Hyperlegible Next','Segoe UI',system-ui,-apple-system,sans-serif;
+  --pix:'Press Start 2P',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html{font-size:16px}
+body{
+  margin:0;
+  min-height:100vh;
+  background:radial-gradient(circle at top,#182342 0%,var(--bg) 62%);
+  color:var(--ink);
+  font-family:var(--txt);
+  font-size:1rem;
+  line-height:1.55;
+}
+.visually-hidden:where(:not(:focus-within,:active)){
+  position:absolute!important;
+  clip-path:inset(50%)!important;
+  overflow:hidden!important;
+  width:1px!important;
+  height:1px!important;
+  margin:-1px!important;
+  padding:0!important;
+  border:0!important;
+  white-space:nowrap!important;
+}
+.skip-link{
+  position:fixed;
+  top:10px;
+  left:10px;
+  z-index:2000;
+  background:var(--gold);
+  color:#111;
+  padding:10px 14px;
+  font-weight:700;
+  border:2px solid #000;
+  text-decoration:none;
+}
+:where(a:any-link,button,input,select,textarea,[tabindex]):focus-visible{
+  outline:3px solid var(--gold);
+  outline-offset:3px;
+}
+.wrap{
+  max-width:940px;
+  margin:0 auto;
+  padding:max(16px,env(safe-area-inset-top)) 16px 48px;
+}
+header{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:12px;
+  border-bottom:3px solid var(--line);
+  padding-bottom:14px;
+  margin-bottom:16px;
+}
+.brand h1{
+  font-family:var(--pix);
+  font-size:clamp(1.25rem,3.6vw,1.9rem);
+  line-height:1.35;
+  margin:0 0 6px;
+  color:var(--green);
+  text-shadow:3px 3px 0 #000;
+}
+.brand p{
+  margin:0;
+  color:var(--muted);
+  max-width:60ch;
+}
+.pill-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  background:var(--panel);
+  border:2px solid var(--line);
+  box-shadow:3px 3px 0 #000;
+  padding:6px 10px;
+  font-size:.88rem;
+  color:var(--cyan);
+}
+.tabs-bar{
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  border-bottom:3px solid var(--line);
+  margin-bottom:16px;
+  padding-bottom:2px;
+}
+[role="tab"]{
+  position:relative;
+  flex:0 0 auto;
+  min-height:48px;
+  padding:10px 16px;
+  background:var(--panel-alt);
+  color:var(--muted);
+  border:2px solid var(--line);
+  border-bottom:0;
+  font:inherit;
+  font-weight:700;
+  cursor:pointer;
+}
+[role="tab"]:hover{color:var(--ink);background:#1b2540}
+[role="tab"][aria-selected="true"]{
+  color:var(--gold);
+  background:var(--panel);
+}
+[role="tab"][aria-selected="true"]::after{
+  content:"";
+  position:absolute;
+  inset:auto 0 -3px;
+  border-block-end:4px solid var(--gold);
+}
+.panel-box{
+  background:var(--panel);
+  border:3px solid var(--line);
+  box-shadow:5px 5px 0 #000;
+  padding:16px;
+  margin-bottom:16px;
+}
+.panel-box h2{
+  font-family:var(--pix);
+  font-size:clamp(.88rem,2vw,1.05rem);
+  line-height:1.5;
+  color:var(--gold);
+  margin:0 0 10px;
+}
+.panel-box h3{
+  font-size:1.05rem;
+  color:var(--cyan);
+  margin:14px 0 8px;
+}
+.grid-2{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(270px,1fr));
+  gap:14px;
+}
+.btn-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:10px 0;
+}
+button.btn,label.btn-like{
+  font:inherit;
+  font-size:max(1rem,1em);
+  font-weight:700;
+  min-height:46px;
+  padding:9px 14px;
+  color:var(--ink);
+  background:#223055;
+  border:2px solid var(--line);
+  box-shadow:3px 3px 0 #000;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+}
+button.btn:hover{background:#2d4070}
+button.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+button.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button.btn.primary{background:#185e3a;border-color:var(--green);color:#fff}
+button.btn.primary:hover{background:#1f774a}
+button.btn.warn{background:#5e2226;border-color:var(--red);color:#fff}
+button.btn.gold{background:var(--gold);border-color:#fff3b0;color:#111}
+button.btn.on{background:var(--cyan);border-color:#d8fcff;color:#0b1322}
+.field{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  margin-bottom:12px;
+}
+label{font-weight:700;color:var(--ink)}
+select,input[type="range"]{
+  font:inherit;
+  font-size:max(1rem,1em);
+  min-height:44px;
+  background:var(--panel-alt);
+  color:var(--ink);
+  border:2px solid var(--line);
+  padding:6px 10px;
+}
+input[type="range"]{
+  width:100%;
+  accent-color:var(--gold);
+  padding:0;
+}
+.hint{font-size:.9rem;color:var(--muted);margin:0}
+.meter-card{
+  background:var(--panel-alt);
+  border:2px solid var(--line);
+  padding:12px;
+  margin:10px 0;
+}
+.stats-row{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+  gap:8px;
+  margin:10px 0;
+}
+.stat{
+  background:#0a0e18;
+  border:2px solid #263559;
+  padding:8px 10px;
+}
+.stat .k{display:block;font-size:.78rem;color:var(--muted)}
+.stat .v{display:block;font-family:var(--pix);font-size:.82rem;margin-top:4px;color:var(--green);line-height:1.4}
+canvas.scope{
+  width:100%;
+  height:120px;
+  display:block;
+  background:#060911;
+  border:2px solid var(--line);
+  image-rendering:pixelated;
+}
+.vu-track{
+  height:20px;
+  background:#060911;
+  border:2px solid var(--line);
+  overflow:hidden;
+  margin:8px 0;
+}
+.vu-fill{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,var(--green) 0%,var(--gold) 72%,var(--red) 95%);
+  transition:width 60ms linear;
+}
+.flash-box{
+  height:96px;
+  border:3px solid var(--line);
+  background:#080c16;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family:var(--pix);
+  font-size:.9rem;
+  color:var(--muted);
+  margin:10px 0;
+}
+.flash-box.lit{
+  background:var(--green);
+  color:#05140c;
+  border-color:#fff;
+}
+.cam-stage{
+  position:relative;
+  background:#060911;
+  border:3px solid var(--line);
+  overflow:hidden;
+  aspect-ratio:16/9;
+  max-height:380px;
+  margin:10px auto;
+}
+.cam-stage video{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+}
+.cam-stage video.mirrored{transform:scaleX(-1)}
+.grid-thirds{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  display:none;
+}
+.grid-thirds.on{display:block}
+.grid-thirds::before,.grid-thirds::after{
+  content:"";
+  position:absolute;
+  inset:0;
+}
+.grid-thirds::before{
+  background:
+    linear-gradient(90deg,transparent 33.1%,rgba(255,216,74,.45) 33.3%,rgba(255,216,74,.45) 33.6%,transparent 33.8%,transparent 66.1%,rgba(255,216,74,.45) 66.3%,rgba(255,216,74,.45) 66.6%,transparent 66.8%);
+}
+.grid-thirds::after{
+  background:
+    linear-gradient(180deg,transparent 33.1%,rgba(255,216,74,.45) 33.3%,rgba(255,216,74,.45) 33.6%,transparent 33.8%,transparent 66.1%,rgba(255,216,74,.45) 66.3%,rgba(255,216,74,.45) 66.6%,transparent 66.8%);
+}
+.verdict-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:10px;
+  margin:10px 0 14px;
+}
+.use-card{
+  background:var(--panel-alt);
+  border:2px solid var(--line);
+  padding:10px 12px;
+}
+.use-card .tag{
+  display:inline-block;
+  font-family:var(--pix);
+  font-size:.66rem;
+  padding:4px 7px;
+  margin-top:6px;
+  border:1px solid currentColor;
+}
+.tag-otimo{color:var(--green)}
+.tag-ok{color:var(--cyan)}
+.tag-atencao{color:var(--red)}
+.tag-pendente{color:var(--muted)}
+.badge-warn{
+  background:rgba(255,92,92,.14);
+  border:2px solid var(--red);
+  padding:10px 12px;
+  margin:8px 0;
+}
+.badge-ok{
+  background:rgba(57,255,136,.12);
+  border:2px solid var(--green);
+  padding:10px 12px;
+  margin:8px 0;
+}
+.hist-list{
+  list-style:none;
+  padding:0;
+  margin:8px 0 0;
+  display:grid;
+  gap:8px;
+}
+.hist-list li{
+  background:var(--panel-alt);
+  border:2px solid #263559;
+  padding:9px 12px;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:8px;
+}
+footer{
+  margin-top:26px;
+  border-top:2px solid var(--line);
+  padding-top:14px;
+  color:var(--muted);
+  font-size:.92rem;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:10px;
+}
+footer a{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){
+  .vu-fill{transition:none}
+  button.btn:active{transform:none}
+}
+@media (max-width:600px){
+  .panel-box{padding:12px}
+}
+</style>
+</head>
+<body>
+<a href="#conteudo" class="skip-link visually-hidden">Ir para o conteúdo principal</a>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1 id="conteudo" tabindex="-1">PICO SOM</h1>
+      <p>Diagnóstico de fone Bluetooth, microfone e câmera antes de entrar em call ou mesa de RPG. Sem cadastro, sem upload: tudo fica no seu aparelho.</p>
+    </div>
+    <div class="pill-badge" aria-live="polite" id="live-status">Pronto para testar</div>
+  </header>
+
+  <div role="tablist" aria-label="Etapas do diagnóstico de áudio e vídeo" class="tabs-bar">
+    <button type="button" role="tab" id="tab-bt" aria-selected="true" tabindex="0">1. Fone &amp; Bluetooth</button>
+    <button type="button" role="tab" id="tab-mic" aria-selected="false" tabindex="-1">2. Microfone &amp; 5s</button>
+    <button type="button" role="tab" id="tab-cam" aria-selected="false" tabindex="-1">3. Câmera</button>
+  </div>
+
+  <main>
+    <section id="panel-bt" role="tabpanel" aria-labelledby="tab-bt">
+      <div class="grid-2">
+        <div class="panel-box">
+          <h2>Estéreo L/R e Frequências</h2>
+          <p class="hint">Confira se os dois lados do fone funcionam sem inversão e se graves/agudos respondem.</p>
+          <div class="btn-row">
+            <button type="button" class="btn" id="btn-tone-l">L (Esquerdo)</button>
+            <button type="button" class="btn" id="btn-tone-r">R (Direito)</button>
+            <button type="button" class="btn" id="btn-tone-alt">Alternar L↔R</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="btn-freq-80">Grave 80 Hz</button>
+            <button type="button" class="btn" id="btn-freq-440">Médio 440 Hz</button>
+            <button type="button" class="btn" id="btn-freq-8k">Agudo 8 kHz</button>
+            <button type="button" class="btn" id="btn-freq-sweep">Varredura 60–14k</button>
+          </div>
+          <h3>Como você ouviu?</h3>
+          <div class="btn-row" role="group" aria-label="Confirmar canais estéreo">
+            <button type="button" class="btn" data-stereo="ok">L/R certos</button>
+            <button type="button" class="btn" data-stereo="invertido">Invertido</button>
+            <button type="button" class="btn" data-stereo="mono">Só mono / 1 lado</button>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <h2>Detector de Queda Bluetooth (HFP)</h2>
+          <p class="hint">Muitos fones BT tocam em alta qualidade (A2DP) até um app abrir o microfone — aí o Windows/celular derruba para modo telefone abafado (8–16 kHz).</p>
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="btn-hfp-step1">1. Tocar som limpo (sem mic)</button>
+            <button type="button" class="btn gold" id="btn-hfp-step2">2. Ativar mic junto e comparar</button>
+          </div>
+          <div class="stats-row">
+            <div class="stat"><span class="k">Taxa saída (AudioContext)</span><span class="v" id="hfp-ctx-sr">—</span></div>
+            <div class="stat"><span class="k">Taxa mic / Canais</span><span class="v" id="hfp-mic-sr">—</span></div>
+          </div>
+          <p class="hint" id="hfp-dev-label">Dispositivo: aguardando passo 2.</p>
+          <div class="btn-row" role="group" aria-label="Comparação de qualidade com microfone ativo">
+            <button type="button" class="btn" data-hfp-user="limpo">Continuou limpo</button>
+            <button type="button" class="btn" data-hfp-user="abafado">Ficou abafado (modo telefone)</button>
+          </div>
+          <div id="hfp-diag" class="hint"></div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h2>Atraso / Latência Bluetooth</h2>
+        <p class="hint">Inicie o pulso abaixo: ajuste o controle até o flash verde coincidir com o bipe no seu fone, ou bata na tela no ritmo (6 toques).</p>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="btn-sync-toggle">Iniciar pulso (750 ms)</button>
+          <button type="button" class="btn gold" id="btn-sync-tap" disabled>Toque no ritmo (0/6)</button>
+          <button type="button" class="btn" id="btn-sync-save">Usar valor do ajuste</button>
+        </div>
+        <div class="flash-box" id="flash-box" aria-hidden="true">PULSO PARADO</div>
+        <div class="field">
+          <label for="latency-slider">Atraso compensado no visor: <span id="latency-slider-val">0</span> ms</label>
+          <input type="range" id="latency-slider" min="0" max="450" step="10" value="0">
+        </div>
+        <div id="latency-diag" class="hint"></div>
+      </div>
+    </section>
+
+    <section id="panel-mic" role="tabpanel" aria-labelledby="tab-mic" hidden>
+      <div class="panel-box">
+        <h2>Microfone, Ruído (dB) e Gravação Local (5s)</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="mic-select">Escolher microfone</label>
+            <select id="mic-select">
+              <option value="">Padrão do sistema</option>
+            </select>
+          </div>
+          <div class="btn-row" style="align-items:flex-end">
+            <button type="button" class="btn primary" id="btn-mic-toggle">Ligar microfone</button>
+            <button type="button" class="btn" id="btn-noise-test" disabled>Medir ruído (3s)</button>
+            <button type="button" class="btn gold" id="btn-rec-5s" disabled>Gravar 5s e ouvir</button>
+          </div>
+        </div>
+
+        <canvas class="scope" id="mic-scope" width="640" height="120" aria-label="Osciloscópio do microfone"></canvas>
+        <div class="vu-track" aria-hidden="true"><div class="vu-fill" id="vu-fill"></div></div>
+
+        <div class="stats-row">
+          <div class="stat"><span class="k">Nível atual (RMS)</span><span class="v" id="mic-rms">— dBFS</span></div>
+          <div class="stat"><span class="k">Pico / Clipping</span><span class="v" id="mic-peak">— dBFS</span></div>
+          <div class="stat"><span class="k">Ruído de fundo (3s)</span><span class="v" id="mic-floor">—</span></div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-loopback" aria-pressed="false" disabled>Ouvir retorno ao vivo</button>
+          <span class="hint">Atenção: ative o retorno ao vivo só com fone de ouvido para não dar microfonia.</span>
+        </div>
+
+        <div id="rec-box" class="meter-card" hidden>
+          <h3>Sua gravação de 5 segundos (100% local)</h3>
+          <canvas class="scope" id="rec-wave" width="640" height="84" aria-label="Forma de onda da gravação"></canvas>
+          <div class="btn-row">
+            <audio id="rec-audio" controls></audio>
+            <button type="button" class="btn warn" id="btn-rec-del">Apagar gravação</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-cam" role="tabpanel" aria-labelledby="tab-cam" hidden>
+      <div class="panel-box">
+        <h2>Câmera, Enquadramento e Iluminação</h2>
+        <p class="hint">A câmera só abre quando você clicar no botão abaixo. Nenhum vídeo sai do seu navegador.</p>
+        <div class="grid-2">
+          <div class="field">
+            <label for="cam-select">Escolher câmera</label>
+            <select id="cam-select">
+              <option value="">Padrão do sistema</option>
+            </select>
+          </div>
+          <div class="btn-row" style="align-items:flex-end">
+            <button type="button" class="btn primary" id="btn-cam-toggle">Abrir câmera</button>
+            <button type="button" class="btn on" id="btn-cam-mirror" aria-pressed="true">Espelhar</button>
+            <button type="button" class="btn on" id="btn-cam-grid" aria-pressed="true">Grade 3x3</button>
+          </div>
+        </div>
+
+        <div class="cam-stage">
+          <video id="cam-video" class="mirrored" autoplay playsinline muted></video>
+          <div class="grid-thirds on" id="cam-grid" aria-hidden="true"></div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat"><span class="k">Resolução / FPS</span><span class="v" id="cam-res">—</span></div>
+          <div class="stat"><span class="k">Iluminação</span><span class="v" id="cam-light">—</span></div>
+        </div>
+        <p id="cam-tip" class="hint"></p>
+      </div>
+    </section>
+
+    <section class="panel-box" aria-labelledby="verdict-title">
+      <h2 id="verdict-title">O que dá para fazer agora</h2>
+      <div class="verdict-grid" id="verdict-grid"></div>
+      <div id="verdict-tips"></div>
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="btn-save-history">Salvar no histórico</button>
+        <button type="button" class="btn gold" id="btn-copy-report">Copiar resultado</button>
+        <button type="button" class="btn warn" id="btn-clear-history">Limpar histórico</button>
+      </div>
+      <p class="hint" id="copy-feedback" role="status"></p>
+    </section>
+
+    <section class="panel-box" aria-labelledby="hist-title">
+      <h2 id="hist-title">Seus últimos testes (local)</h2>
+      <ul class="hist-list" id="hist-list">
+        <li class="hint">Nenhum teste salvo ainda neste navegador.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <span>Pico Som · 100% local no navegador</span>
+    <span>Feito por <a href="https://javaijafoi.dev">@javaijafoi</a> · irmão do <a href="https://rede.javaijafoi.dev">Rede</a></span>
+  </footer>
+</div>
+
+<script>
+/* === ENGINE START === */
+function calcRmsDb(samples) {
+  if (!samples || !samples.length) return -90;
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const v = samples[i];
+    sum += v * v;
+  }
+  const rms = Math.sqrt(sum / samples.length);
+  if (rms <= 1e-5) return -90;
+  const db = 20 * Math.log10(rms);
+  return Math.max(-90, Math.min(0, Math.round(db * 10) / 10));
+}
+
+function calcPeakDb(samples) {
+  if (!samples || !samples.length) return -90;
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const a = Math.abs(samples[i]);
+    if (a > peak) peak = a;
+  }
+  if (peak <= 1e-5) return -90;
+  const db = 20 * Math.log10(peak);
+  return Math.max(-90, Math.min(0, Math.round(db * 10) / 10));
+}
+
+function detectClipping(samples, threshold = 0.96) {
+  if (!samples || !samples.length) return { clipped: false, count: 0, ratio: 0 };
+  let count = 0;
+  for (let i = 0; i < samples.length; i++) {
+    if (Math.abs(samples[i]) >= threshold) count++;
+  }
+  const ratio = count / samples.length;
+  return {
+    clipped: count >= 3 || ratio >= 0.005,
+    count,
+    ratio: Math.round(ratio * 10000) / 100
+  };
+}
+
+function classifyNoise(avgDb) {
+  if (avgDb == null || Number.isNaN(avgDb)) {
+    return { nivel: 'pendente', label: 'Não medido', dica: 'Rode o teste de 3 segundos em silêncio.' };
+  }
+  if (avgDb <= -48) {
+    return { nivel: 'silencioso', label: 'Silencioso', dica: 'Ambiente ótimo para call, gravação e RPG.' };
+  }
+  if (avgDb <= -32) {
+    return { nivel: 'ambiente', label: 'Ruído moderado', dica: 'Aceitável para call; ative supressão de ruído se houver ventilador ou rua.' };
+  }
+  return { nivel: 'barulhento', label: 'Barulhento', dica: 'Fundo alto. Aproxime o mic da boca, feche janelas ou ligue redução de ruído.' };
+}
+
+function classifyLatency(ms) {
+  if (ms == null || Number.isNaN(ms)) {
+    return { nivel: 'pendente', label: 'Não medido', dica: 'Use o pulso para medir o atraso do fone Bluetooth.' };
+  }
+  if (ms <= 60) {
+    return { nivel: 'excelente', label: 'Excelente (' + ms + ' ms)', dica: 'Sem atraso perceptível — bom até para jogos e música.' };
+  }
+  if (ms <= 150) {
+    return { nivel: 'bom', label: 'Bom (' + ms + ' ms)', dica: 'Ótimo para vídeo, chamadas e mesa de RPG.' };
+  }
+  if (ms <= 250) {
+    return { nivel: 'medio', label: 'Médio (' + ms + ' ms)', dica: 'Dá para assistir vídeo (apps compensam), mas pode atrapalhar ritmo e jogos.' };
+  }
+  return { nivel: 'alto', label: 'Alto (' + ms + ' ms)', dica: 'Atraso forte de Bluetooth. Para jogar ou tocar, prefira cabo ou dongle 2.4 GHz.' };
+}
+
+function analyzeBrightness(lumaCenter, lumaBg) {
+  if (lumaCenter == null || lumaBg == null) {
+    return { nivel: 'pendente', label: 'Não medido', dica: 'Abra a câmera para checar luz e contraluz.' };
+  }
+  if (lumaCenter < 55) {
+    return { nivel: 'escuro', label: 'Ambiente escuro', dica: 'Rosto pouco iluminado. Coloque uma luz de frente ou aumente o brilho da tela.' };
+  }
+  if (lumaBg - lumaCenter > 65 && lumaBg > 165) {
+    return { nivel: 'contraluz', label: 'Contraluz forte', dica: 'Há janela ou luz forte atrás de você. Vire de frente para a luz.' };
+  }
+  return { nivel: 'ok', label: 'Iluminação boa', dica: 'Rosto visível e sem contraluz severo.' };
+}
+
+function detectHfpDrop(info) {
+  const sr = info && info.sampleRate ? Number(info.sampleRate) : 0;
+  const ch = info && info.channelCount ? Number(info.channelCount) : 0;
+  const label = (info && info.label ? String(info.label) : '').toLowerCase();
+  const userMuffled = info ? info.userReportedMuffled : null;
+  const looksHandsFree = /hands-free|hfp|ag audio|headset/.test(label);
+  const lowSampleRate = sr > 0 && sr <= 16000;
+
+  if (userMuffled === true || lowSampleRate || (looksHandsFree && ch === 1 && userMuffled !== false)) {
+    return {
+      degraded: true,
+      nivel: 'atencao',
+      label: 'Queda para Hands-Free (HFP)',
+      dica: 'Ao ligar o mic, o Bluetooth caiu para modo telefone (mono/abafado). Dica: use o microfone do notebook/USB e mantenha a saída no perfil Estéreo (A2DP) do fone.'
+    };
+  }
+  if (userMuffled === false && (sr === 0 || sr >= 44100)) {
+    return {
+      degraded: false,
+      nivel: 'ok',
+      label: 'Sem queda perceptível',
+      dica: 'Áudio continuou limpo mesmo com o microfone ativo.'
+    };
+  }
+  return {
+    degraded: false,
+    nivel: 'pendente',
+    label: 'Aguardando confirmação',
+    dica: 'Rode os passos 1 e 2 e marque se o som ficou abafado.'
+  };
+}
+
+function buildVerdict(state) {
+  const s = state || {};
+  const noise = classifyNoise(s.noiseDb);
+  const lat = classifyLatency(s.latencyMs);
+  const hfp = detectHfpDrop(s.hfp || {});
+  const cam = analyzeBrightness(s.camCenterLuma, s.camBgLuma);
+  const tips = [];
+
+  if (s.stereo === 'invertido') tips.push('Lados L/R invertidos: gire o fone ou confira o balanço.');
+  if (s.stereo === 'mono') tips.push('Saída em mono ou só um lado tocando: cheque encaixe e acessibilidade de áudio.');
+  if (hfp.degraded) tips.push(hfp.dica);
+  if (noise.nivel === 'barulhento') tips.push(noise.dica);
+  if (s.clippingDetected) tips.push('Microfone estourando (clipping): abaixe o ganho ou afaste um pouco.');
+  if (lat.nivel === 'alto') tips.push(lat.dica);
+  if (cam.nivel === 'escuro' || cam.nivel === 'contraluz') tips.push(cam.dica);
+
+  const hasMic = s.noiseDb != null || s.micTested;
+  const hasBt = s.latencyMs != null || s.stereo != null || (s.hfp && s.hfp.userReportedMuffled != null);
+
+  function statusCall() {
+    if (!hasMic && !hasBt) return 'pendente';
+    if (noise.nivel === 'barulhento' || s.clippingDetected || hfp.degraded) return 'atencao';
+    if (noise.nivel === 'silencioso' && !hfp.degraded && (lat.nivel === 'excelente' || lat.nivel === 'bom' || s.latencyMs == null)) return 'otimo';
+    return 'ok';
+  }
+  function statusRpg() {
+    if (!hasMic && !hasBt) return 'pendente';
+    if (s.clippingDetected || hfp.degraded || noise.nivel === 'barulhento') return 'atencao';
+    if (noise.nivel === 'silencioso' && s.stereo !== 'mono') return 'otimo';
+    return 'ok';
+  }
+  function statusVideo() {
+    if (s.latencyMs == null && s.stereo == null) return 'pendente';
+    if (s.stereo === 'mono' || s.stereo === 'invertido') return 'atencao';
+    if (lat.nivel === 'excelente' || lat.nivel === 'bom') return 'otimo';
+    return 'ok';
+  }
+  function statusJogos() {
+    if (s.latencyMs == null && s.stereo == null) return 'pendente';
+    if (lat.nivel === 'alto' || hfp.degraded || s.stereo === 'invertido' || s.stereo === 'mono') return 'atencao';
+    if (lat.nivel === 'excelente') return 'otimo';
+    return 'ok';
+  }
+
+  return {
+    noise,
+    lat,
+    hfp,
+    cam,
+    tips,
+    uses: [
+      { id: 'call', nome: 'Call / Reunião', status: statusCall() },
+      { id: 'rpg', nome: 'Mesa de RPG', status: statusRpg() },
+      { id: 'video', nome: 'Vídeo / Música', status: statusVideo() },
+      { id: 'jogos', nome: 'Jogos / FPS', status: statusJogos() }
+    ]
+  };
+}
+
+function formatReport(state, verdict) {
+  const s = state || {};
+  const v = verdict || buildVerdict(s);
+  const linhas = [
+    'Pico Som — Diagnóstico Rápido',
+    '- Estéreo: ' + (s.stereo || 'não testado'),
+    '- Bluetooth HFP: ' + v.hfp.label + (s.hfp && s.hfp.sampleRate ? ' (' + s.hfp.sampleRate + ' Hz)' : ''),
+    '- Latência: ' + v.lat.label,
+    '- Ruído de fundo: ' + (s.noiseDb != null ? s.noiseDb + ' dBFS (' + v.noise.label + ')' : 'não medido'),
+    '- Clipping mic: ' + (s.clippingDetected ? 'sim' : 'não'),
+    '- Câmera: ' + (s.camRes ? s.camRes + ' · ' + v.cam.label : 'não testada'),
+    'Veredito: ' + v.uses.map(u => u.nome + '=' + u.status).join(' | ')
+  ];
+  if (v.tips.length) {
+    linhas.push('Dicas: ' + v.tips.join(' / '));
+  }
+  return linhas.join('\n');
+}
+/* === ENGINE END === */
+
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+  const HIST_KEY = 'pico.som.hist.v1';
+
+  const state = {
+    stereo: null,
+    hfp: { sampleRate: 0, channelCount: 0, label: '', userReportedMuffled: null },
+    latencyMs: null,
+    noiseDb: null,
+    micTested: false,
+    clippingDetected: false,
+    camRes: null,
+    camCenterLuma: null,
+    camBgLuma: null
+  };
+
+  let audioCtx = null;
+  let syncTimer = null;
+  let syncRunning = false;
+  let beatTimestamps = [];
+  let tapOffsets = [];
+
+  let micStream = null;
+  let micAnalyser = null;
+  let micRaf = null;
+  let loopbackGain = null;
+  let mediaRecorder = null;
+  let recTimer = null;
+  let recChunks = [];
+  let recObjectUrl = null;
+  let peakHold = -90;
+  let noiseSampling = false;
+  let noiseSamples = [];
+
+  let camStream = null;
+  let camRaf = null;
+  let camProbeCanvas = null;
+
+  function setStatus(msg) {
+    $('#live-status').textContent = msg;
+  }
+
+  function ensureAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  /* ---- Tabs ---- */
+  const tabs = $$('[role="tab"]');
+  const panels = $$('[role="tabpanel"]');
+  function selectTab(tab, moveFocus) {
+    tabs.forEach((t, idx) => {
+      const active = t === tab;
+      t.setAttribute('aria-selected', active ? 'true' : 'false');
+      t.tabIndex = active ? 0 : -1;
+      panels[idx].hidden = !active;
+    });
+    if (moveFocus) tab.focus();
+  }
+  tabs.forEach((tab, idx) => {
+    tab.addEventListener('click', () => selectTab(tab, false));
+    tab.addEventListener('keydown', (e) => {
+      let next = null;
+      if (e.key === 'ArrowRight') next = tabs[(idx + 1) % tabs.length];
+      else if (e.key === 'ArrowLeft') next = tabs[(idx - 1 + tabs.length) % tabs.length];
+      else if (e.key === 'Home') next = tabs[0];
+      else if (e.key === 'End') next = tabs[tabs.length - 1];
+      if (next) {
+        e.preventDefault();
+        selectTab(next, true);
+      }
+    });
+  });
+
+  /* ---- Tone & Stereo ---- */
+  function playTone(freq, pan, dur = 0.65, type = 'sine') {
+    const ctx = ensureAudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.22, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    if (ctx.createStereoPanner) {
+      const panner = ctx.createStereoPanner();
+      panner.pan.setValueAtTime(pan, now);
+      osc.connect(gain).connect(panner).connect(ctx.destination);
+    } else {
+      osc.connect(gain).connect(ctx.destination);
+    }
+    osc.start(now);
+    osc.stop(now + dur + 0.04);
+  }
+
+  function playSweep() {
+    const ctx = ensureAudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(60, now);
+    osc.frequency.exponentialRampToValueAtTime(14000, now + 2.4);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.18, now + 0.08);
+    gain.gain.setValueAtTime(0.18, now + 2.2);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.45);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 2.5);
+  }
+
+  $('#btn-tone-l').addEventListener('click', () => { playTone(523.25, -1, 0.7); setStatus('Tocando canal esquerdo (L)'); });
+  $('#btn-tone-r').addEventListener('click', () => { playTone(659.25, 1, 0.7); setStatus('Tocando canal direito (R)'); });
+  $('#btn-tone-alt').addEventListener('click', () => {
+    playTone(523.25, -1, 0.45);
+    setTimeout(() => playTone(659.25, 1, 0.45), 520);
+    setTimeout(() => playTone(523.25, -1, 0.45), 1040);
+    setTimeout(() => playTone(659.25, 1, 0.45), 1560);
+    setStatus('Alternando L ↔ R');
+  });
+  $('#btn-freq-80').addEventListener('click', () => { playTone(80, 0, 0.85); setStatus('Tocando grave 80 Hz'); });
+  $('#btn-freq-440').addEventListener('click', () => { playTone(440, 0, 0.75); setStatus('Tocando médio 440 Hz'); });
+  $('#btn-freq-8k').addEventListener('click', () => { playTone(8000, 0, 0.65); setStatus('Tocando agudo 8 kHz'); });
+  $('#btn-freq-sweep').addEventListener('click', () => { playSweep(); setStatus('Varredura 60 Hz → 14 kHz'); });
+
+  $$('[data-stereo]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.stereo = btn.dataset.stereo;
+      $$('[data-stereo]').forEach((b) => b.classList.toggle('on', b === btn));
+      renderVerdict();
+      setStatus('Estéreo marcado: ' + state.stereo);
+    });
+  });
+
+  /* ---- HFP / Hands-Free Detector ---- */
+  function playReferenceChime() {
+    const ctx = ensureAudioCtx();
+    $('#hfp-ctx-sr').textContent = ctx.sampleRate + ' Hz';
+    const freqs = [261.63, 329.63, 392.0, 523.25, 4186.0];
+    const now = ctx.currentTime;
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === freqs.length - 1 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f, now + idx * 0.08);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
+      gain.gain.exponentialRampToValueAtTime(idx === freqs.length - 1 ? 0.09 : 0.11, now + idx * 0.08 + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 1.1);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now + idx * 0.08);
+      osc.stop(now + idx * 0.08 + 1.15);
+    });
+  }
+
+  $('#btn-hfp-step1').addEventListener('click', () => {
+    playReferenceChime();
+    setStatus('Passo 1: áudio limpo (A2DP)');
+  });
+
+  $('#btn-hfp-step2').addEventListener('click', async () => {
+    try {
+      setStatus('Abrindo microfone para comparar perfil BT...');
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const track = stream.getAudioTracks()[0];
+      const settings = track && track.getSettings ? track.getSettings() : {};
+      state.hfp.sampleRate = settings.sampleRate || 0;
+      state.hfp.channelCount = settings.channelCount || 0;
+      state.hfp.label = (track && track.label) || '';
+      $('#hfp-mic-sr').textContent = (state.hfp.sampleRate ? state.hfp.sampleRate + ' Hz' : 'n/d') + ' / ' + (state.hfp.channelCount || '?') + 'ch';
+      $('#hfp-dev-label').textContent = 'Microfone ativo: ' + (state.hfp.label || 'padrão');
+      playReferenceChime();
+      setTimeout(() => {
+        stream.getTracks().forEach((t) => t.stop());
+      }, 1600);
+      renderHfpDiag();
+      renderVerdict();
+      setStatus('Passo 2 tocado! Compare se ficou abafado.');
+    } catch (err) {
+      $('#hfp-diag').innerHTML = '<div class="badge-warn">Não foi possível abrir o microfone: ' + escapeHtml(err.message) + '</div>';
+      setStatus('Permissão de microfone recusada');
+    }
+  });
+
+  $$('[data-hfp-user]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.hfp.userReportedMuffled = btn.dataset.hfpUser === 'abafado';
+      $$('[data-hfp-user]').forEach((b) => b.classList.toggle('on', b === btn));
+      renderHfpDiag();
+      renderVerdict();
+    });
+  });
+
+  function renderHfpDiag() {
+    const res = detectHfpDrop(state.hfp);
+    const cls = res.degraded ? 'badge-warn' : (res.nivel === 'ok' ? 'badge-ok' : 'hint');
+    $('#hfp-diag').innerHTML = '<div class="' + cls + '"><strong>' + escapeHtml(res.label) + ':</strong> ' + escapeHtml(res.dica) + '</div>';
+  }
+
+  /* ---- Latency Sync ---- */
+  const flashBox = $('#flash-box');
+  const slider = $('#latency-slider');
+  const sliderVal = $('#latency-slider-val');
+
+  function updateLatencyUI(ms) {
+    state.latencyMs = ms;
+    const res = classifyLatency(ms);
+    $('#latency-diag').innerHTML = '<div class="' + (res.nivel === 'alto' ? 'badge-warn' : 'badge-ok') + '"><strong>' + escapeHtml(res.label) + ':</strong> ' + escapeHtml(res.dica) + '</div>';
+    renderVerdict();
+  }
+
+  slider.addEventListener('input', () => {
+    sliderVal.textContent = slider.value;
+  });
+
+  $('#btn-sync-save').addEventListener('click', () => {
+    updateLatencyUI(Number(slider.value));
+    setStatus('Latência registrada: ' + slider.value + ' ms');
+  });
+
+  function fireSyncPulse() {
+    const offset = Number(slider.value);
+    const beatTime = performance.now();
+    beatTimestamps.push(beatTime);
+    if (beatTimestamps.length > 16) beatTimestamps.shift();
+
+    playTone(1000, 0, 0.08, 'square');
+    setTimeout(() => {
+      flashBox.classList.add('lit');
+      flashBox.textContent = 'FLASH!';
+      setTimeout(() => {
+        flashBox.classList.remove('lit');
+        flashBox.textContent = syncRunning ? 'AGUARDE...' : 'PULSO PARADO';
+      }, 110);
+    }, offset);
+  }
+
+  $('#btn-sync-toggle').addEventListener('click', () => {
+    if (syncRunning) {
+      clearInterval(syncTimer);
+      syncRunning = false;
+      $('#btn-sync-toggle').textContent = 'Iniciar pulso (750 ms)';
+      $('#btn-sync-tap').disabled = true;
+      flashBox.classList.remove('lit');
+      flashBox.textContent = 'PULSO PARADO';
+      setStatus('Pulso parado');
+      return;
+    }
+    ensureAudioCtx();
+    beatTimestamps = [];
+    tapOffsets = [];
+    syncRunning = true;
+    $('#btn-sync-toggle').textContent = 'Parar pulso';
+    $('#btn-sync-tap').disabled = false;
+    $('#btn-sync-tap').textContent = 'Toque no ritmo (0/6)';
+    fireSyncPulse();
+    syncTimer = setInterval(fireSyncPulse, 750);
+    setStatus('Pulso ativo: alinhe ou toque no ritmo');
+  });
+
+  $('#btn-sync-tap').addEventListener('click', () => {
+    if (!beatTimestamps.length) return;
+    const now = performance.now();
+    let best = Infinity;
+    for (let i = beatTimestamps.length - 1; i >= 0; i--) {
+      const diff = now - beatTimestamps[i];
+      if (diff >= -80 && diff <= 550 && Math.abs(diff) < Math.abs(best)) {
+        best = Math.max(0, diff);
+      }
+    }
+    if (best !== Infinity) {
+      tapOffsets.push(Math.round(best));
+    }
+    $('#btn-sync-tap').textContent = 'Toque no ritmo (' + tapOffsets.length + '/6)';
+    if (tapOffsets.length >= 6) {
+      const sorted = tapOffsets.slice().sort((a, b) => a - b);
+      const median = sorted[Math.floor(sorted.length / 2)];
+      slider.value = String(Math.min(450, Math.round(median / 10) * 10));
+      sliderVal.textContent = slider.value;
+      updateLatencyUI(median);
+      tapOffsets = [];
+      $('#btn-sync-tap').textContent = 'Medido! Toque de novo';
+      setStatus('Latência estimada por toque: ' + median + ' ms');
+    }
+  });
+
+  /* ---- Microphone ---- */
+  async function refreshDevices() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const mics = devs.filter((d) => d.kind === 'audioinput');
+    const cams = devs.filter((d) => d.kind === 'videoinput');
+    const micSel = $('#mic-select');
+    const camSel = $('#cam-select');
+    const oldMic = micSel.value;
+    const oldCam = camSel.value;
+    micSel.innerHTML = '<option value="">Padrão do sistema</option>';
+    mics.forEach((m, i) => {
+      const o = document.createElement('option');
+      o.value = m.deviceId;
+      o.textContent = m.label || ('Microfone ' + (i + 1));
+      micSel.appendChild(o);
+    });
+    if (oldMic) micSel.value = oldMic;
+    camSel.innerHTML = '<option value="">Padrão do sistema</option>';
+    cams.forEach((c, i) => {
+      const o = document.createElement('option');
+      o.value = c.deviceId;
+      o.textContent = c.label || ('Câmera ' + (i + 1));
+      camSel.appendChild(o);
+    });
+    if (oldCam) camSel.value = oldCam;
+  }
+
+  function stopMic() {
+    if (micRaf) cancelAnimationFrame(micRaf);
+    micRaf = null;
+    if (recTimer) clearInterval(recTimer);
+    recTimer = null;
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      try { mediaRecorder.stop(); } catch (e) {}
+    }
+    if (loopbackGain) {
+      try { loopbackGain.disconnect(); } catch (e) {}
+      loopbackGain = null;
+    }
+    if (micStream) {
+      micStream.getTracks().forEach((t) => t.stop());
+      micStream = null;
+    }
+    $('#btn-mic-toggle').textContent = 'Ligar microfone';
+    $('#btn-noise-test').disabled = true;
+    $('#btn-rec-5s').disabled = true;
+    $('#btn-loopback').disabled = true;
+    $('#btn-loopback').setAttribute('aria-pressed', 'false');
+    $('#btn-loopback').classList.remove('on');
+    $('#vu-fill').style.width = '0%';
+  }
+
+  async function startMic() {
+    stopMic();
+    const devId = $('#mic-select').value;
+    const constraints = devId ? { audio: { deviceId: { exact: devId } } } : { audio: true };
+    try {
+      const ctx = ensureAudioCtx();
+      micStream = await navigator.mediaDevices.getUserMedia(constraints);
+      await refreshDevices();
+      const source = ctx.createMediaStreamSource(micStream);
+      micAnalyser = ctx.createAnalyser();
+      micAnalyser.fftSize = 1024;
+      source.connect(micAnalyser);
+
+      loopbackGain = ctx.createGain();
+      loopbackGain.gain.value = 0;
+      source.connect(loopbackGain).connect(ctx.destination);
+
+      state.micTested = true;
+      peakHold = -90;
+      $('#btn-mic-toggle').textContent = 'Desligar microfone';
+      $('#btn-noise-test').disabled = false;
+      $('#btn-rec-5s').disabled = false;
+      $('#btn-loopback').disabled = false;
+      setStatus('Microfone ativo');
+      renderVerdict();
+      drawMicLoop();
+    } catch (err) {
+      setStatus('Erro no microfone: ' + err.message);
+    }
+  }
+
+  function drawMicLoop() {
+    if (!micAnalyser) return;
+    const buf = new Float32Array(micAnalyser.fftSize);
+    const canvas = $('#mic-scope');
+    const c2d = canvas.getContext('2d');
+
+    function frame() {
+      if (!micStream) return;
+      micAnalyser.getFloatTimeDomainData(buf);
+      const rmsDb = calcRmsDb(buf);
+      const peakDb = calcPeakDb(buf);
+      const clip = detectClipping(buf);
+      if (peakDb > peakHold) peakHold = peakDb;
+      if (clip.clipped) state.clippingDetected = true;
+      if (noiseSampling) noiseSamples.push(rmsDb);
+
+      $('#mic-rms').textContent = rmsDb + ' dBFS';
+      $('#mic-peak').textContent = peakHold + ' dBFS' + (state.clippingDetected ? ' (CLIP!)' : '');
+      const pct = Math.max(0, Math.min(100, ((rmsDb + 70) / 70) * 100));
+      $('#vu-fill').style.width = pct.toFixed(1) + '%';
+
+      c2d.fillStyle = '#060911';
+      c2d.fillRect(0, 0, canvas.width, canvas.height);
+      c2d.strokeStyle = '#1e2c4a';
+      c2d.beginPath();
+      c2d.moveTo(0, canvas.height / 2);
+      c2d.lineTo(canvas.width, canvas.height / 2);
+      c2d.stroke();
+
+      c2d.strokeStyle = clip.clipped ? '#ff5c5c' : '#39ff88';
+      c2d.lineWidth = 2;
+      c2d.beginPath();
+      const step = Math.max(1, Math.floor(buf.length / 160));
+      for (let i = 0, x = 0; i < buf.length; i += step, x += canvas.width / 160) {
+        const y = (0.5 - buf[i] * 0.45) * canvas.height;
+        if (i === 0) c2d.moveTo(x, y);
+        else c2d.lineTo(x, y);
+      }
+      c2d.stroke();
+      micRaf = requestAnimationFrame(frame);
+    }
+    micRaf = requestAnimationFrame(frame);
+  }
+
+  $('#btn-mic-toggle').addEventListener('click', () => {
+    if (micStream) {
+      stopMic();
+      setStatus('Microfone desligado');
+    } else {
+      startMic();
+    }
+  });
+
+  $('#btn-loopback').addEventListener('click', () => {
+    if (!loopbackGain) return;
+    const pressed = $('#btn-loopback').getAttribute('aria-pressed') === 'true';
+    const next = !pressed;
+    loopbackGain.gain.value = next ? 0.85 : 0;
+    $('#btn-loopback').setAttribute('aria-pressed', next ? 'true' : 'false');
+    $('#btn-loopback').classList.toggle('on', next);
+    setStatus(next ? 'Retorno ao vivo LIGADO (use fone)' : 'Retorno ao vivo desligado');
+  });
+
+  $('#btn-noise-test').addEventListener('click', () => {
+    if (!micStream || noiseSampling) return;
+    noiseSampling = true;
+    noiseSamples = [];
+    $('#btn-noise-test').disabled = true;
+    $('#btn-noise-test').textContent = 'Fique em silêncio (3s)...';
+    setStatus('Medindo ruído ambiente por 3 segundos...');
+    setTimeout(() => {
+      noiseSampling = false;
+      $('#btn-noise-test').disabled = false;
+      $('#btn-noise-test').textContent = 'Medir ruído (3s)';
+      if (noiseSamples.length) {
+        const avg = Math.round((noiseSamples.reduce((a, b) => a + b, 0) / noiseSamples.length) * 10) / 10;
+        state.noiseDb = avg;
+        const info = classifyNoise(avg);
+        $('#mic-floor').textContent = avg + ' dBFS · ' + info.label;
+        renderVerdict();
+        setStatus('Ruído ambiente: ' + avg + ' dBFS (' + info.label + ')');
+      }
+    }, 3000);
+  });
+
+  function pickRecorderMime() {
+    if (typeof MediaRecorder === 'undefined') return '';
+    const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+    for (const c of candidates) {
+      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) return c;
+    }
+    return '';
+  }
+
+  async function drawBlobWaveform(blob) {
+    try {
+      const ctx = ensureAudioCtx();
+      const arr = await blob.arrayBuffer();
+      const decoded = await ctx.decodeAudioData(arr);
+      const data = decoded.getChannelData(0);
+      const canvas = $('#rec-wave');
+      const g = canvas.getContext('2d');
+      g.fillStyle = '#060911';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.fillStyle = '#5ce1e6';
+      const bars = 96;
+      const block = Math.max(1, Math.floor(data.length / bars));
+      const bw = canvas.width / bars;
+      for (let i = 0; i < bars; i++) {
+        let peak = 0;
+        for (let j = 0; j < block; j++) {
+          const v = Math.abs(data[i * block + j] || 0);
+          if (v > peak) peak = v;
+        }
+        const h = Math.max(3, peak * canvas.height * 0.9);
+        g.fillRect(i * bw + 1, (canvas.height - h) / 2, Math.max(2, bw - 2), h);
+      }
+    } catch (e) {}
+  }
+
+  $('#btn-rec-5s').addEventListener('click', () => {
+    if (!micStream || typeof MediaRecorder === 'undefined') return;
+    recChunks = [];
+    const mime = pickRecorderMime();
+    mediaRecorder = mime ? new MediaRecorder(micStream, { mimeType: mime }) : new MediaRecorder(micStream);
+    mediaRecorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+    };
+    mediaRecorder.onstop = () => {
+      clearInterval(recTimer);
+      $('#btn-rec-5s').disabled = false;
+      $('#btn-rec-5s').textContent = 'Gravar 5s e ouvir';
+      if (!recChunks.length) return;
+      const blob = new Blob(recChunks, { type: mime || 'audio/webm' });
+      if (recObjectUrl) URL.revokeObjectURL(recObjectUrl);
+      recObjectUrl = URL.createObjectURL(blob);
+      $('#rec-audio').src = recObjectUrl;
+      $('#rec-box').hidden = false;
+      drawBlobWaveform(blob);
+      setStatus('Gravação pronta! Dê play para se ouvir.');
+    };
+    mediaRecorder.start();
+    let left = 5;
+    $('#btn-rec-5s').disabled = true;
+    $('#btn-rec-5s').textContent = 'Gravando (' + left + 's)...';
+    setStatus('Gravando 5 segundos localmente...');
+    recTimer = setInterval(() => {
+      left--;
+      if (left > 0) {
+        $('#btn-rec-5s').textContent = 'Gravando (' + left + 's)...';
+      } else {
+        clearInterval(recTimer);
+        if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+      }
+    }, 1000);
+  });
+
+  $('#btn-rec-del').addEventListener('click', () => {
+    if (recObjectUrl) URL.revokeObjectURL(recObjectUrl);
+    recObjectUrl = null;
+    $('#rec-audio').removeAttribute('src');
+    $('#rec-box').hidden = true;
+    setStatus('Gravação apagada');
+  });
+
+  /* ---- Camera ---- */
+  function stopCam() {
+    if (camRaf) cancelAnimationFrame(camRaf);
+    camRaf = null;
+    if (camStream) {
+      camStream.getTracks().forEach((t) => t.stop());
+      camStream = null;
+    }
+    $('#cam-video').srcObject = null;
+    $('#btn-cam-toggle').textContent = 'Abrir câmera';
+  }
+
+  async function startCam() {
+    stopCam();
+    const devId = $('#cam-select').value;
+    const constraints = devId ? { video: { deviceId: { exact: devId } } } : { video: true };
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia(constraints);
+      await refreshDevices();
+      const video = $('#cam-video');
+      video.srcObject = camStream;
+      const track = camStream.getVideoTracks()[0];
+      const st = track && track.getSettings ? track.getSettings() : {};
+      const resLabel = (st.width || '?') + 'x' + (st.height || '?') + (st.frameRate ? ' @ ' + Math.round(st.frameRate) + ' fps' : '');
+      state.camRes = resLabel;
+      $('#cam-res').textContent = resLabel;
+      $('#btn-cam-toggle').textContent = 'Fechar câmera';
+      setStatus('Câmera aberta');
+      if (!camProbeCanvas) {
+        camProbeCanvas = document.createElement('canvas');
+        camProbeCanvas.width = 48;
+        camProbeCanvas.height = 27;
+      }
+      let lastProbe = 0;
+      function camLoop(ts) {
+        if (!camStream) return;
+        if (ts - lastProbe > 450 && video.readyState >= 2) {
+          lastProbe = ts;
+          const pctx = camProbeCanvas.getContext('2d', { willReadFrequently: true });
+          pctx.drawImage(video, 0, 0, 48, 27);
+          const img = pctx.getImageData(0, 0, 48, 27).data;
+          let cSum = 0, cCnt = 0, bSum = 0, bCnt = 0;
+          for (let y = 0; y < 27; y++) {
+            for (let x = 0; x < 48; x++) {
+              const i = (y * 48 + x) * 4;
+              const lum = 0.2126 * img[i] + 0.7152 * img[i + 1] + 0.0722 * img[i + 2];
+              if (x >= 14 && x <= 33 && y >= 5 && y <= 21) { cSum += lum; cCnt++; }
+              else { bSum += lum; bCnt++; }
+            }
+          }
+          state.camCenterLuma = Math.round(cSum / Math.max(1, cCnt));
+          state.camBgLuma = Math.round(bSum / Math.max(1, bCnt));
+          const info = analyzeBrightness(state.camCenterLuma, state.camBgLuma);
+          $('#cam-light').textContent = info.label;
+          $('#cam-tip').textContent = info.dica;
+          renderVerdict();
+        }
+        camRaf = requestAnimationFrame(camLoop);
+      }
+      camRaf = requestAnimationFrame(camLoop);
+    } catch (err) {
+      $('#cam-tip').textContent = 'Não foi possível abrir a câmera: ' + err.message;
+      setStatus('Erro na câmera');
+    }
+  }
+
+  $('#btn-cam-toggle').addEventListener('click', () => {
+    if (camStream) {
+      stopCam();
+      setStatus('Câmera fechada');
+    } else {
+      startCam();
+    }
+  });
+  $('#btn-cam-mirror').addEventListener('click', () => {
+    const on = $('#btn-cam-mirror').getAttribute('aria-pressed') !== 'true';
+    $('#btn-cam-mirror').setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('#btn-cam-mirror').classList.toggle('on', on);
+    $('#cam-video').classList.toggle('mirrored', on);
+  });
+  $('#btn-cam-grid').addEventListener('click', () => {
+    const on = $('#btn-cam-grid').getAttribute('aria-pressed') !== 'true';
+    $('#btn-cam-grid').setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('#btn-cam-grid').classList.toggle('on', on);
+    $('#cam-grid').classList.toggle('on', on);
+  });
+
+  /* ---- Verdict, Report & History ---- */
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  const labelMap = {
+    otimo: 'ÓTIMO',
+    ok: 'BOM',
+    atencao: 'ATENÇÃO',
+    pendente: 'NÃO TESTADO'
+  };
+
+  function renderVerdict() {
+    const v = buildVerdict(state);
+    $('#verdict-grid').innerHTML = v.uses.map((u) => (
+      '<div class="use-card"><strong>' + escapeHtml(u.nome) + '</strong><br>' +
+      '<span class="tag tag-' + u.status + '">' + labelMap[u.status] + '</span></div>'
+    )).join('');
+    if (v.tips.length) {
+      $('#verdict-tips').innerHTML = '<div class="badge-warn"><strong>Ajustes sugeridos:</strong><ul>' +
+        v.tips.map((t) => '<li>' + escapeHtml(t) + '</li>').join('') + '</ul></div>';
+    } else {
+      $('#verdict-tips').innerHTML = '<p class="hint">Nenhum problema detectado até aqui.</p>';
+    }
+  }
+
+  function loadHistory() {
+    try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function renderHistory() {
+    const items = loadHistory();
+    const ul = $('#hist-list');
+    if (!items.length) {
+      ul.innerHTML = '<li class="hint">Nenhum teste salvo ainda neste navegador.</li>';
+      return;
+    }
+    ul.innerHTML = items.map((it) => (
+      '<li><span><strong>' + escapeHtml(it.data) + '</strong> · ' + escapeHtml(it.resumo) + '</span>' +
+      '<span class="hint">' + escapeHtml(it.veredito) + '</span></li>'
+    )).join('');
+  }
+
+  $('#btn-save-history').addEventListener('click', () => {
+    const v = buildVerdict(state);
+    const items = loadHistory();
+    items.unshift({
+      data: new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }),
+      resumo: (state.noiseDb != null ? state.noiseDb + ' dBFS' : 'mic n/d') + ' · ' + v.lat.label + ' · ' + v.hfp.label,
+      veredito: v.uses.map((u) => u.nome + ': ' + labelMap[u.status]).join(' | ')
+    });
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(items.slice(0, 10))); } catch (e) {}
+    renderHistory();
+    $('#copy-feedback').textContent = 'Salvo no histórico local.';
+  });
+
+  $('#btn-clear-history').addEventListener('click', () => {
+    try { localStorage.removeItem(HIST_KEY); } catch (e) {}
+    renderHistory();
+    $('#copy-feedback').textContent = 'Histórico limpo.';
+  });
+
+  $('#btn-copy-report').addEventListener('click', async () => {
+    const txt = formatReport(state, buildVerdict(state));
+    try {
+      await navigator.clipboard.writeText(txt);
+      $('#copy-feedback').textContent = 'Resultado copiado!';
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      $('#copy-feedback').textContent = 'Resultado copiado!';
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    clearInterval(syncTimer);
+    stopMic();
+    stopCam();
+  });
+
+  refreshDevices().catch(() => {});
+  renderVerdict();
+  renderHistory();
+})();
+</script>
+<script src="feedback.js" data-app="som" data-accent="#39ff88" defer></script>
+</body>
+</html>

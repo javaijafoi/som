@@ -1,0 +1,16 @@
+# Pico Som — diagnóstico de fone Bluetooth, microfone e câmera
+
+> App web gratuito, 100% no navegador e em português (PT-BR), feito para testar fone Bluetooth (estéreo, queda HFP e latência), microfone (ruído em dBFS, clipping e gravação local de 5 segundos) e câmera antes de calls ou mesas de RPG.
+
+URL: https://som.javaijafoi.dev/
+Código: https://github.com/javaijafoi/som
+Autor: Peter (@javaijafoi) — https://javaijafoi.dev/
+
+## Recursos
+- Teste de estéreo L/R e varredura de frequências (80 Hz, 440 Hz, 8 kHz, 60 Hz–14 kHz)
+- Detector de queda Bluetooth (A2DP para Hands-Free HFP) ao ativar microfone
+- Medidor de atraso / latência Bluetooth em ms (slider ou toque no ritmo)
+- Medidor de ruído ambiente em dBFS (3 segundos), osciloscópio e detecção de clipping
+- Gravação local de 5 segundos com reprodução imediata e forma de onda (sem upload)
+- Verificação de câmera com resolução, FPS, grade 3x3 e alerta de contraluz/ambiente escuro
+- Veredito por caso de uso (Call, RPG, Vídeo, Jogos), histórico no localStorage e cópia para área de transferência
