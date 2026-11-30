@@ -1203,6 +1203,11 @@ function formatReport(state, verdict) {
     bleedMode = '';
     $('#btn-noise-test').textContent = 'Medir ruído (3s)';
     $('#btn-bleed-test').textContent = 'Testar vazamento (fone→mic)';
+    $('#btn-rec-5s').textContent = 'Gravar 5s e ouvir';
+    const recAudio = $('#rec-audio');
+    if (recAudio && !recAudio.paused) {
+      try { recAudio.pause(); } catch (e) {}
+    }
     if (mediaRecorder && mediaRecorder.state === 'recording') {
       try { mediaRecorder.stop(); } catch (e) {}
     }
@@ -1503,16 +1508,41 @@ function formatReport(state, verdict) {
     };
     mediaRecorder.onstop = () => {
       clearInterval(recTimer);
-      $('#btn-rec-5s').disabled = false;
-      $('#btn-rec-5s').textContent = 'Gravar 5s e ouvir';
-      if (!recChunks.length) return;
+      const btnRec = $('#btn-rec-5s');
+      if (!recChunks.length) {
+        btnRec.disabled = !micStream;
+        btnRec.textContent = 'Gravar 5s e ouvir';
+        return;
+      }
       const blob = new Blob(recChunks, { type: mime || 'audio/webm' });
       if (recObjectUrl) URL.revokeObjectURL(recObjectUrl);
       recObjectUrl = URL.createObjectURL(blob);
-      $('#rec-audio').src = recObjectUrl;
+      const audioEl = $('#rec-audio');
+      audioEl.src = recObjectUrl;
       $('#rec-box').hidden = false;
       drawBlobWaveform(blob);
-      setStatus('Gravação pronta! Dê play para se ouvir.');
+
+      const finishPlayback = (msg) => {
+        btnRec.textContent = 'Gravar 5s e ouvir';
+        btnRec.disabled = !micStream;
+        if (msg) setStatus(msg);
+      };
+      audioEl.onended = () => finishPlayback('Fim da reprodução. Pode gravar de novo ou dar play abaixo.');
+      audioEl.onpause = () => {
+        if (!audioEl.ended && btnRec.textContent === 'Ouvindo...') {
+          finishPlayback('Reprodução pausada.');
+        }
+      };
+
+      btnRec.disabled = true;
+      btnRec.textContent = 'Ouvindo...';
+      setStatus('Ouvindo sua gravação...');
+      const playPromise = audioEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          finishPlayback('Gravação pronta! Clique no play para se ouvir.');
+        });
+      }
     };
     mediaRecorder.start();
     let left = 5;
@@ -1531,10 +1561,18 @@ function formatReport(state, verdict) {
   });
 
   $('#btn-rec-del').addEventListener('click', () => {
+    const audioEl = $('#rec-audio');
+    if (audioEl) {
+      try { audioEl.pause(); } catch (e) {}
+      audioEl.onended = null;
+      audioEl.onpause = null;
+      audioEl.removeAttribute('src');
+    }
     if (recObjectUrl) URL.revokeObjectURL(recObjectUrl);
     recObjectUrl = null;
-    $('#rec-audio').removeAttribute('src');
     $('#rec-box').hidden = true;
+    $('#btn-rec-5s').textContent = 'Gravar 5s e ouvir';
+    $('#btn-rec-5s').disabled = !micStream;
     setStatus('Gravação apagada');
   });
 
