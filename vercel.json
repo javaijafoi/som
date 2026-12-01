@@ -5,7 +5,7 @@
       "has": [
         {
           "type": "host",
-          "value": "som-git.vercel.app"
+          "value": "som-indol.vercel.app"
         }
       ],
       "destination": "https://som.javaijafoi.dev/$1",
