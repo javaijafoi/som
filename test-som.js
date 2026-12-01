@@ -52,7 +52,7 @@ ok(classifyBleed(-55, -35).nivel === 'forte', 'diferença de +20 dB marca vazame
 const bleedState = { micTested: true, noiseDb: -54, bleedBaseDb: -55, bleedDuringDb: -34 };
 const vBleed = buildVerdict(bleedState);
 ok(vBleed.uses.find((u) => u.id === 'call').status === 'atencao', 'vazamento forte marca Call como atenção');
-ok(vBleed.uses.find((u) => u.id === 'rpg').status === 'atencao', 'vazamento forte marca RPG como atenção');
+ok(vBleed.uses.find((u) => u.id === 'live').status === 'atencao', 'vazamento forte marca Live como atenção');
 
 // 5. Latency classification
 ok(classifyLatency(null).nivel === 'pendente', 'latência null fica pendente');

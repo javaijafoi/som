@@ -7,7 +7,7 @@
 <script>try{var t=localStorage.getItem("pico.som.theme");if(t==="dark"||t==="light"||t==="system")document.querySelector('meta[name="color-scheme"]').content=(t==="system"?"light dark":t);}catch(e){}</script>
 <meta name="theme-color" content="#f4ecd8">
 <title>Pico Som — teste de fone Bluetooth, microfone e câmera</title>
-<meta name="description" content="Teste grátis no navegador: fone Bluetooth (estéreo, queda Hands-Free, atraso), ruído do microfone, gravação local de 5s e enquadramento da câmera.">
+<meta name="description" content="Teste grátis no navegador: saída de áudio e fone Bluetooth, microfone com gravação de 5s e câmera adaptada ao celular ou PC.">
 <link rel="canonical" href="https://som.javaijafoi.dev/">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -16,7 +16,7 @@
 <meta property="og:site_name" content="Pico Som">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Pico Som — teste de fone Bluetooth, microfone e câmera">
-<meta property="og:description" content="Diagnóstico rápido antes de call ou mesa de RPG: fone Bluetooth, microfone 5s, ruído em dB, latência e câmera 100% no navegador.">
+<meta property="og:description" content="Diagnóstico rápido antes de uma call, reunião ou jogo online: fone Bluetooth, microfone 5s, ruído em dB, latência e câmera 100% no navegador.">
 <meta property="og:url" content="https://som.javaijafoi.dev/">
 <meta property="og:image" content="https://som.javaijafoi.dev/og.png">
 <meta property="og:image:width" content="1200">
@@ -24,9 +24,9 @@
 <meta property="og:image:alt" content="Pico Som: diagnóstico de fone Bluetooth, microfone e câmera em estilo retrô">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Pico Som — teste de fone Bluetooth, microfone e câmera">
-<meta name="twitter:description" content="Diagnóstico rápido antes de call ou mesa de RPG: fone Bluetooth, microfone 5s, ruído em dB, latência e câmera.">
+<meta name="twitter:description" content="Diagnóstico rápido antes de uma call, reunião ou jogo online: fone Bluetooth, microfone 5s, ruído em dB, latência e câmera.">
 <meta name="twitter:image" content="https://som.javaijafoi.dev/og.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","@id":"https://som.javaijafoi.dev/#app","name":"Pico Som","alternateName":"Som.p8","url":"https://som.javaijafoi.dev/","description":"Diagnóstico de áudio, fone Bluetooth (estéreo, modo Hands-Free HFP e latência), microfone com gravação local de 5s e câmera antes de calls ou mesas de RPG. Roda 100% no navegador.","applicationCategory":"UtilitiesApplication","operatingSystem":"Qualquer navegador moderno","inLanguage":"pt-BR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"author":{"@type":"Person","name":"Peter","url":"https://javaijafoi.dev","sameAs":["https://github.com/javaijafoi"]},"codeRepository":"https://github.com/javaijafoi/som","image":"https://som.javaijafoi.dev/og.png","featureList":["Teste estéreo L/R e varredura de frequências","Detector de queda Bluetooth A2DP para Hands-Free (HFP)","Medidor de latência de áudio em ms","Medidor de ruído ambiente em dBFS e detecção de clipping","Gravação local de 5 segundos com onda visual","Enquadramento da câmera com regra dos terços e brilho"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","@id":"https://som.javaijafoi.dev/#app","name":"Pico Som","alternateName":"Som.p8","url":"https://som.javaijafoi.dev/","description":"Diagnóstico de áudio, fone Bluetooth (estéreo, modo Hands-Free HFP e latência), microfone com gravação local de 5s e câmera antes de calls, reuniões e jogos online. Roda 100% no navegador.","applicationCategory":"UtilitiesApplication","operatingSystem":"Qualquer navegador moderno","inLanguage":"pt-BR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"author":{"@type":"Person","name":"Peter","url":"https://javaijafoi.dev","sameAs":["https://github.com/javaijafoi"]},"codeRepository":"https://github.com/javaijafoi/som","image":"https://som.javaijafoi.dev/og.png","featureList":["Teste estéreo L/R e varredura de frequências","Detector de queda Bluetooth A2DP para Hands-Free (HFP)","Medidor de latência de áudio em ms","Medidor de ruído ambiente em dBFS e detecção de clipping","Gravação local de 5 segundos com onda visual","Enquadramento da câmera com regra dos terços e brilho"]}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -311,6 +311,7 @@ button.btn.on{background:#1d788b;border-color:var(--line);color:#fff}
   gap:6px;
   margin-bottom:12px;
 }
+[hidden]{display:none!important}
 label{font-weight:700;color:var(--ink)}
 select,input[type="range"]{
   font:inherit;
@@ -399,6 +400,7 @@ canvas.scope{
   object-fit:cover;
   display:block;
 }
+.cam-stage.portrait{max-height:70vh;max-width:min(100%,420px)}
 .cam-stage video.mirrored{transform:scaleX(-1)}
 .grid-thirds{
   position:absolute;
@@ -499,7 +501,7 @@ footer a{color:var(--gold)}
   <header>
     <div class="brand">
       <h1 id="conteudo" tabindex="-1">PICO SOM</h1>
-      <p>Diagnóstico de fone Bluetooth, microfone e câmera antes de entrar em call ou mesa de RPG. Sem cadastro, sem upload: tudo fica no seu aparelho.</p>
+      <p>Diagnóstico de fone Bluetooth, microfone e câmera antes de entrar em uma call, reunião ou jogo online. Sem cadastro, sem upload: tudo fica no seu aparelho.</p>
     </div>
     <div class="head-tools">
       <div class="theme-switch" role="group" aria-label="Tema visual">
@@ -519,6 +521,23 @@ footer a{color:var(--gold)}
 
   <main>
     <section id="panel-bt" role="tabpanel" aria-labelledby="tab-bt">
+      <div class="panel-box" id="out-box">
+        <h2>Saída de áudio testada</h2>
+        <p class="hint">Os sons de teste saem por uma só saída (caixa do PC, fone P2, fone Bluetooth, HDMI...). Confirme qual é antes de testar.</p>
+        <div class="field">
+          <label for="out-select">Tocar os testes em</label>
+          <select id="out-select"><option value="">Saída padrão do sistema</option></select>
+        </div>
+        <div class="stats-row">
+          <div class="stat"><span class="k">Testando agora</span><span class="v" id="out-now">Saída padrão do sistema</span></div>
+          <div class="stat"><span class="k">Saídas encontradas</span><span class="v" id="out-count">—</span></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-out-pick" hidden>Escolher saída…</button>
+          <button type="button" class="btn" id="btn-out-names" hidden>Mostrar nomes das saídas</button>
+        </div>
+        <p class="hint" id="out-tip"></p>
+      </div>
       <div class="grid-2">
         <div class="panel-box">
           <h2>Estéreo L/R e Frequências</h2>
@@ -641,11 +660,29 @@ footer a{color:var(--gold)}
       <div class="panel-box">
         <h2>Câmera, Enquadramento e Iluminação</h2>
         <p class="hint">A câmera só abre quando você clicar no botão abaixo. Nenhum vídeo sai do seu navegador.</p>
+        <p class="hint" id="cam-device-note" role="status"></p>
         <div class="grid-2">
           <div class="field">
-            <label for="cam-select">Escolher câmera</label>
+            <label for="cam-select" id="cam-select-label">Escolher câmera</label>
             <select id="cam-select">
               <option value="">Padrão do sistema</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cam-facing">Lado da câmera</label>
+            <select id="cam-facing">
+              <option value="user">Frontal (selfie)</option>
+              <option value="environment">Traseira</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cam-res-select">Resolução pedida</label>
+            <select id="cam-res-select">
+              <option value="">Automática</option>
+              <option value="360">360p (leve)</option>
+              <option value="480">480p</option>
+              <option value="720">720p (HD)</option>
+              <option value="1080">1080p (Full HD)</option>
             </select>
           </div>
           <div class="btn-row" style="align-items:flex-end">
@@ -661,6 +698,7 @@ footer a{color:var(--gold)}
         </div>
 
         <div class="stats-row">
+          <div class="stat"><span class="k">Câmera em uso</span><span class="v" id="cam-label">—</span></div>
           <div class="stat"><span class="k">Resolução / FPS</span><span class="v" id="cam-res">—</span></div>
           <div class="stat"><span class="k">Iluminação</span><span class="v" id="cam-light">—</span></div>
         </div>
@@ -740,7 +778,7 @@ function classifyNoise(avgDb) {
     return { nivel: 'pendente', label: 'Não medido', dica: 'Rode o teste de 3 segundos em silêncio.' };
   }
   if (avgDb <= -48) {
-    return { nivel: 'silencioso', label: 'Silencioso', dica: 'Ambiente ótimo para call, gravação e RPG.' };
+    return { nivel: 'silencioso', label: 'Silencioso', dica: 'Ambiente ótimo para call, reunião e gravação.' };
   }
   if (avgDb <= -32) {
     return { nivel: 'ambiente', label: 'Ruído moderado', dica: 'Aceitável para call; ative supressão de ruído se houver ventilador ou rua.' };
@@ -756,7 +794,7 @@ function classifyLatency(ms) {
     return { nivel: 'excelente', label: 'Excelente (' + ms + ' ms)', dica: 'Sem atraso perceptível — bom até para jogos e música.' };
   }
   if (ms <= 150) {
-    return { nivel: 'bom', label: 'Bom (' + ms + ' ms)', dica: 'Ótimo para vídeo, chamadas e mesa de RPG.' };
+    return { nivel: 'bom', label: 'Bom (' + ms + ' ms)', dica: 'Ótimo para vídeo, chamadas e reuniões.' };
   }
   if (ms <= 250) {
     return { nivel: 'medio', label: 'Médio (' + ms + ' ms)', dica: 'Dá para assistir vídeo (apps compensam), mas pode atrapalhar ritmo e jogos.' };
@@ -870,7 +908,7 @@ function buildVerdict(state) {
     if (noise.nivel === 'silencioso' && bleed.nivel !== 'leve' && !hfp.degraded && (lat.nivel === 'excelente' || lat.nivel === 'bom' || s.latencyMs == null)) return 'otimo';
     return 'ok';
   }
-  function statusRpg() {
+  function statusLive() {
     if (!hasMic && !hasBt) return 'pendente';
     if (s.clippingDetected || bleed.nivel === 'forte' || hfp.degraded || noise.nivel === 'barulhento') return 'atencao';
     if (noise.nivel === 'silencioso' && bleed.nivel !== 'leve' && s.stereo !== 'mono') return 'otimo';
@@ -898,7 +936,7 @@ function buildVerdict(state) {
     tips,
     uses: [
       { id: 'call', nome: 'Call / Reunião', status: statusCall() },
-      { id: 'rpg', nome: 'Mesa de RPG', status: statusRpg() },
+      { id: 'live', nome: 'Live / Gravação', status: statusLive() },
       { id: 'video', nome: 'Vídeo / Música', status: statusVideo() },
       { id: 'jogos', nome: 'Jogos / FPS', status: statusJogos() }
     ]
@@ -910,6 +948,7 @@ function formatReport(state, verdict) {
   const v = verdict || buildVerdict(s);
   const linhas = [
     'Pico Som — Diagnóstico Rápido',
+    '- Saída de áudio: ' + (s.outLabel || 'padrão do sistema'),
     '- Estéreo: ' + (s.stereo || 'não testado'),
     '- Bluetooth HFP: ' + v.hfp.label + (s.hfp && s.hfp.sampleRate ? ' (' + s.hfp.sampleRate + ' Hz)' : ''),
     '- Latência: ' + v.lat.label,
@@ -988,6 +1027,110 @@ function formatReport(state, verdict) {
     return audioCtx;
   }
 
+  /* ---- Saída de áudio ---- */
+  let outId = '';
+  let outFallbackEl = null;
+  let outFallbackNode = null;
+  const outSupported = !!(window.AudioContext && AudioContext.prototype.setSinkId) ||
+    !!(window.HTMLMediaElement && HTMLMediaElement.prototype.setSinkId);
+
+  function outDest(ctx) {
+    if (!outId || (ctx.setSinkId)) return ctx.destination;
+    if (!outFallbackNode || outFallbackNode.context !== ctx) {
+      outFallbackNode = ctx.createMediaStreamDestination();
+      outFallbackEl = new Audio();
+      outFallbackEl.srcObject = outFallbackNode.stream;
+    }
+    outFallbackEl.setSinkId(outId).catch(() => {});
+    outFallbackEl.play().catch(() => {});
+    return outFallbackNode;
+  }
+
+  async function applyOutput() {
+    const ctx = ensureAudioCtx();
+    if (ctx.setSinkId) {
+      await ctx.setSinkId(outId || '');
+    }
+    outDest(ctx);
+  }
+
+  async function refreshOutputs() {
+    const sel = $('#out-select');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audiooutput');
+    const named = devs.some((d) => d.label);
+    const prev = outId;
+    sel.innerHTML = '<option value="">Saída padrão do sistema</option>';
+    let n = 1;
+    devs.forEach((d) => {
+      if (!d.deviceId || d.deviceId === 'default') return;
+      const o = document.createElement('option');
+      o.value = d.deviceId;
+      o.textContent = d.label || ('Saída ' + n++);
+      sel.appendChild(o);
+    });
+    if (prev && Array.from(sel.options).some((o) => o.value === prev)) sel.value = prev;
+    else { outId = ''; sel.value = ''; }
+    const def = devs.find((d) => d.deviceId === 'default');
+    if (def && def.label) sel.options[0].textContent = 'Saída padrão do sistema (' + def.label.replace(/^(Default|Padrão)\s*-\s*/i, '') + ')';
+    $('#out-count').textContent = devs.length ? String(devs.length) : 'não informado pelo navegador';
+    $('#btn-out-names').hidden = !(outSupported && devs.length && !named);
+    updateOutNow();
+  }
+
+  function updateOutNow() {
+    const sel = $('#out-select');
+    const txt = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : 'Saída padrão do sistema';
+    $('#out-now').textContent = txt;
+    state.outLabel = txt;
+  }
+
+  function initOutputUi() {
+    const tip = $('#out-tip');
+    if (!outSupported) {
+      $('#out-select').disabled = true;
+      tip.textContent = 'Este navegador (comum em celular e no Safari) não deixa o site escolher a saída: os sons tocam pela saída ativa do aparelho. Para testar o fone, conecte ou selecione o fone no sistema (Bluetooth, central de controle) e toque de novo.';
+    } else {
+      tip.textContent = 'Dica: o navegador só mostra os nomes das saídas depois de liberar o microfone uma vez. Se o fone não aparecer, conecte-o ao sistema e atualize a lista.';
+    }
+    if (outSupported && navigator.mediaDevices && navigator.mediaDevices.selectAudioOutput) {
+      $('#btn-out-pick').hidden = false;
+    }
+    $('#out-select').addEventListener('change', async () => {
+      outId = $('#out-select').value;
+      try { await applyOutput(); } catch (e) { tip.textContent = 'Não foi possível trocar a saída: ' + e.message; }
+      updateOutNow();
+      setStatus('Saída de teste: ' + state.outLabel);
+    });
+    $('#btn-out-pick').addEventListener('click', async () => {
+      try {
+        const d = await navigator.mediaDevices.selectAudioOutput();
+        await refreshOutputs();
+        if (d && d.deviceId) {
+          const sel = $('#out-select');
+          if (!Array.from(sel.options).some((o) => o.value === d.deviceId)) {
+            const o = document.createElement('option');
+            o.value = d.deviceId; o.textContent = d.label || 'Saída escolhida';
+            sel.appendChild(o);
+          }
+          sel.value = d.deviceId; outId = d.deviceId;
+          await applyOutput(); updateOutNow();
+        }
+      } catch (e) { /* cancelado */ }
+    });
+    $('#btn-out-names').addEventListener('click', async () => {
+      try {
+        const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+        st.getTracks().forEach((t) => t.stop());
+      } catch (e) { tip.textContent = 'Sem permissão de microfone, os nomes ficam ocultos.'; }
+      refreshOutputs();
+    });
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+      navigator.mediaDevices.addEventListener('devicechange', refreshOutputs);
+    }
+    refreshOutputs().catch(() => {});
+  }
+
   /* ---- Tabs ---- */
   const tabs = $$('[role="tab"]');
   const panels = $$('[role="tabpanel"]');
@@ -1030,9 +1173,9 @@ function formatReport(state, verdict) {
     if (ctx.createStereoPanner) {
       const panner = ctx.createStereoPanner();
       panner.pan.setValueAtTime(pan, now);
-      osc.connect(gain).connect(panner).connect(ctx.destination);
+      osc.connect(gain).connect(panner).connect(outDest(ctx));
     } else {
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(outDest(ctx));
     }
     osc.start(now);
     osc.stop(now + dur + 0.04);
@@ -1050,7 +1193,7 @@ function formatReport(state, verdict) {
     gain.gain.exponentialRampToValueAtTime(0.18, now + 0.08);
     gain.gain.setValueAtTime(0.18, now + 2.2);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.45);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(outDest(ctx));
     osc.start(now);
     osc.stop(now + 2.5);
   }
@@ -1092,7 +1235,7 @@ function formatReport(state, verdict) {
       gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
       gain.gain.exponentialRampToValueAtTime(idx === freqs.length - 1 ? 0.09 : 0.11, now + idx * 0.08 + 0.04);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 1.1);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(outDest(ctx));
       osc.start(now + idx * 0.08);
       osc.stop(now + idx * 0.08 + 1.15);
     });
@@ -1367,7 +1510,7 @@ function formatReport(state, verdict) {
 
       loopbackGain = ctx.createGain();
       loopbackGain.gain.value = keepLoopback ? 0.85 : 0;
-      micSource.connect(loopbackGain).connect(ctx.destination);
+      micSource.connect(loopbackGain).connect(outDest(ctx));
 
       state.micTested = true;
       state.clippingDetected = false;
@@ -1688,10 +1831,51 @@ function formatReport(state, verdict) {
     $('#btn-cam-toggle').textContent = 'Abrir câmera';
   }
 
+  const isMobile = (function () {
+    try {
+      if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean' && navigator.userAgentData.mobile) return true;
+    } catch (e) {}
+    const ua = navigator.userAgent || '';
+    if (/Android|iPhone|iPod|Mobile|IEMobile|Opera Mini/i.test(ua)) return true;
+    // iPad moderno se apresenta como Mac, mas tem toque
+    if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return true;
+    return false;
+  })();
+
+  function setupCamUi() {
+    const stage = document.querySelector('.cam-stage');
+    $('#cam-device-note').textContent = isMobile
+      ? 'Celular/tablet detectado: use Frontal para videochamada ou Traseira para mostrar um ambiente ou objeto. A imagem fica em pé (retrato).'
+      : 'Computador detectado: escolha a webcam e a resolução que o programa de call vai usar (a câmera pode entregar menos do que o pedido).';
+    $('#cam-select').closest('.field').hidden = isMobile;
+    $('#cam-facing').closest('.field').hidden = !isMobile;
+    stage.classList.toggle('portrait', isMobile);
+    stage.style.aspectRatio = isMobile ? '3 / 4' : '16 / 9';
+    $('#cam-select-label').textContent = 'Escolher webcam';
+    if (isMobile) $('#cam-facing').addEventListener('change', () => { if (camStream) startCam(); });
+    $('#cam-select').addEventListener('change', () => { if (camStream) startCam(); });
+    $('#cam-res-select').addEventListener('change', () => { if (camStream) startCam(); });
+  }
+
+  function camMirrorSet(on) {
+    $('#btn-cam-mirror').setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('#btn-cam-mirror').classList.toggle('on', on);
+    $('#cam-video').classList.toggle('mirrored', on);
+  }
+
   async function startCam() {
     stopCam();
-    const devId = $('#cam-select').value;
-    const constraints = devId ? { video: { deviceId: { exact: devId } } } : { video: true };
+    const devId = isMobile ? '' : $('#cam-select').value;
+    const facing = isMobile ? $('#cam-facing').value : '';
+    const h = parseInt($('#cam-res-select').value, 10);
+    const video0 = {};
+    if (devId) video0.deviceId = { exact: devId };
+    if (facing) video0.facingMode = { ideal: facing };
+    if (h) {
+      video0.height = { ideal: h };
+      video0.width = { ideal: Math.round(h * (isMobile ? 3 / 4 : 16 / 9)) };
+    }
+    const constraints = { video: Object.keys(video0).length ? video0 : true };
     try {
       camStream = await navigator.mediaDevices.getUserMedia(constraints);
       await refreshDevices();
@@ -1700,6 +1884,10 @@ function formatReport(state, verdict) {
       const track = camStream.getVideoTracks()[0];
       const st = track && track.getSettings ? track.getSettings() : {};
       const resLabel = (st.width || '?') + 'x' + (st.height || '?') + (st.frameRate ? ' @ ' + Math.round(st.frameRate) + ' fps' : '');
+      if (st.width && st.height) document.querySelector('.cam-stage').style.aspectRatio = st.width + ' / ' + st.height;
+      $('#cam-label').textContent = (track && track.label) || '—';
+      const realFacing = st.facingMode || facing || '';
+      camMirrorSet(realFacing !== 'environment');
       state.camRes = resLabel;
       $('#cam-res').textContent = resLabel;
       $('#btn-cam-toggle').textContent = 'Fechar câmera';
@@ -1750,6 +1938,8 @@ function formatReport(state, verdict) {
       startCam();
     }
   });
+  setupCamUi();
+  initOutputUi();
   $('#btn-cam-mirror').addEventListener('click', () => {
     const on = $('#btn-cam-mirror').getAttribute('aria-pressed') !== 'true';
     $('#btn-cam-mirror').setAttribute('aria-pressed', on ? 'true' : 'false');
